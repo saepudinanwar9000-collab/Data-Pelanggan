@@ -790,7 +790,7 @@
             <div id="masterListContainer" class="flex-1 overflow-y-auto px-6 py-3 divide-y divide-slate-100"></div>
 
             <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
-                <button type="button" id="btnKategori" class="mr-auto px-3 py-2.5 text-sm font-semibold text-white bg-indigo-600 rounded-xl">+ Kategori Baru</button>
+                <button type="button" id="btnKategori" class="mr-auto px-3 py-2.5 text-sm font-semibold text-white bg-indigo-600 rounded-xl">Atur Kategori</button>
                 <button type="button" data-close-modal="masterModal" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl transition-colors">
                     Selesai
                 </button>
@@ -828,7 +828,6 @@
             </div>
             <div class="p-5 overflow-y-auto space-y-4">
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3"><label class="text-xs font-semibold text-slate-600">Dari tanggal pasang<input type="date" id="lap_dari" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></label><label class="text-xs font-semibold text-slate-600">Sampai tanggal<input type="date" id="lap_sampai" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></label><label class="text-xs font-semibold text-slate-600">Wilayah<select id="lap_wilayah" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></select></label><label class="text-xs font-semibold text-slate-600">Paket<select id="lap_paket" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></select></label><label class="text-xs font-semibold text-slate-600">Status<select id="lap_status" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></select></label><label class="text-xs font-semibold text-slate-600">Modem<select id="lap_modem" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></select></label><label class="text-xs font-semibold text-slate-600">Jalur<select id="lap_jalur" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></select></label></div>
-                <div id="lapKategoriBaru" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
                 <p id="lapJumlah" class="text-sm font-bold text-slate-800"></p>
                 <div class="overflow-x-auto border border-slate-200 rounded-xl">
                     <table class="w-full text-xs whitespace-nowrap"><thead class="bg-slate-100 text-left"><tr id="lapHead"></tr></thead><tbody id="lapBody"></tbody></table>
@@ -844,7 +843,7 @@
     <div id="katModal" class="hidden fixed inset-0 z-[70] items-center justify-center p-3 bg-slate-900/60">
         <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4">
             <div class="flex justify-between items-center">
-                <h3 class="font-bold text-lg text-slate-900">Kategori Tambahan</h3>
+                <h3 class="font-bold text-lg text-slate-900">Atur Kategori</h3>
                 <button type="button" data-close-modal="katModal" class="px-3 py-1 text-sm border border-slate-300 rounded-lg">Tutup</button>
             </div>
             <div id="katList" class="space-y-2"></div>
@@ -889,6 +888,16 @@
             let currentSession = null;
             let masters = {};
             let kategori = [];
+            let urutan = [];
+            const BAWAAN = { wilayah: "Wilayah", paket: "Paket", modem: "Modem", jalur: "Jalur" };
+            const ID_FORM = { wilayah: "inputArea", paket: "inputPaket", modem: "inputModem", jalur: "inputJalur" };
+            const ID_DETAIL = { wilayah: "detailArea", paket: "detailPaket", modem: "detailModem", jalur: "detailJalur" };
+            let kotakForm = {}, kotakDetail = {}, kotakLap = {};
+
+            function urutanSemua() {
+                const semua = [...Object.keys(BAWAAN), ...kategori.map(k => k.nama)];
+                return [...urutan.filter(n => semua.includes(n)), ...semua.filter(n => !urutan.includes(n))];
+            }
             let customers = [];
             let deleteTargetId = null;
             let currentViewingCustomer = null;
@@ -1053,6 +1062,7 @@
                         customers = out.customers;
                         masters = out.masters;
                         kategori = out.kategori || [];
+                        urutan = out.urutan || [];
                         users = out.users;
                         currentSession = { ...out.user, token: currentSession.token };
                     }
@@ -1730,7 +1740,13 @@ function showLoginScreen() {
                     mapsBtn.classList.add("hidden");
                 }
 
-                document.getElementById("detailKategori").innerHTML = kategori.map(k => `<div><p class="text-xs text-slate-500">${escapeHtml(k.nama)}</p><p class="font-medium text-slate-800 break-words">${escapeHtml(c[k.nama] || "-")}</p></div>`).join("");
+                const isiDetail = urutanSemua().map(n => {
+                    if (kotakDetail[n]) return kotakDetail[n];
+                    const d = document.createElement("div");
+                    d.innerHTML = `<p class="text-xs text-slate-500">${escapeHtml(n)}</p><p class="font-semibold text-slate-800 mt-0.5 break-words">${escapeHtml(c[n] || "-")}</p>`;
+                    return d;
+                });
+                document.getElementById("detailKategori").replaceChildren(...isiDetail);
 
                 const editBtn = document.getElementById("detailEditBtn");
                 if (isAdmin()) editBtn.classList.remove("hidden");
@@ -2073,7 +2089,7 @@ function showLoginScreen() {
             const LAP_KOLOM = [["id", "ID"], ["nama", "Nama"], ["wa", "No. WA"], ["wilayah", "Wilayah"], ["alamat", "Alamat"], ["paket", "Paket"], ["tglPasang", "Tgl Pasang"], ["status", "Status"], ["modem", "Modem"], ["jalur", "Jalur"]];
             const LAP_EXTRA = [["redaman", "Redaman (dBm)"], ["jarakKabel", "Jarak Kabel (m)"], ["koordinat", "Koordinat"], ["catatan", "Catatan"], ["feeSales", "Fee Sales"], ["kontribusi", "Kontribusi"], ["secret", "Secret"]];
             const lapKategori = () => [...LAP_KATEGORI, ...kategori.map(k => k.nama)];
-            const lapKolom = () => [...LAP_KOLOM, ...kategori.map(k => [k.nama, k.nama])];
+            const lapKolom = () => [...LAP_KOLOM.filter(k => !BAWAAN[k[0]]), ...urutanSemua().map(n => [n, BAWAAN[n] || n])];
             const lapEl = (id) => document.getElementById("lap_" + id);
             const lapSel = (c, k) => k === "tglPasang" ? formatDate(c[k]) : String(c[k] ?? "");
 
@@ -2102,7 +2118,19 @@ function showLoginScreen() {
 
             async function openLaporan() {
                 if (!isAdmin() || !await api("data")) return;
-                document.getElementById("lapKategoriBaru").innerHTML = kategori.map(k => `<label class="text-xs font-semibold text-slate-600">${escapeHtml(k.nama)}<select id="lap_${escapeHtml(k.nama)}" class="${KELAS_INPUT}"></select></label>`).join("");
+                const grid = lapEl("dari").parentElement.parentElement;
+                grid.querySelectorAll("[data-lapkat]").forEach(el => el.remove());
+                urutanSemua().forEach(n => {
+                    let el = kotakLap[n];
+                    if (!el) {
+                        el = document.createElement("label");
+                        el.dataset.lapkat = "";
+                        el.className = "text-xs font-semibold text-slate-600";
+                        el.innerHTML = `${escapeHtml(n)}<select id="lap_${escapeHtml(n)}" class="${KELAS_INPUT}"></select>`;
+                    }
+                    grid.appendChild(el);
+                });
+                grid.appendChild(lapEl("status").parentElement);
                 lapKategori().forEach(k => {
                     const opsi = [...new Set(customers.map(c => String(c[k] || "")).filter(Boolean))].sort();
                     lapEl(k).innerHTML = `<option value="">Semua</option>` + opsi.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
@@ -2141,7 +2169,9 @@ function showLoginScreen() {
             const KELAS_INPUT = "w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl";
 
             function isiFormKategori(c) {
-                document.getElementById("formKategori").innerHTML = kategori.map((k, i) => {
+                const wadah = document.getElementById("formKategori");
+                const tambahan = document.createElement("div");
+                tambahan.innerHTML = kategori.map((k, i) => {
                     const v = String((c && c[k.nama]) || "");
                     const opsi = v && !k.pilihan.includes(v) ? [...k.pilihan, v] : k.pilihan;
                     const input = k.pilihan.length
@@ -2149,20 +2179,46 @@ function showLoginScreen() {
                         : `<input id="kat_${i}" value="${escapeHtml(v)}" class="${KELAS_INPUT}">`;
                     return `<label class="text-xs font-semibold text-slate-700 uppercase">${escapeHtml(k.nama)}${input}</label>`;
                 }).join("");
+                const buatan = [...tambahan.children];
+                wadah.replaceChildren(...urutanSemua().map(n => kotakForm[n] || buatan[kategori.findIndex(k => k.nama === n)]));
             }
 
             function renderKategori() {
-                document.getElementById("katList").innerHTML = kategori.map((k, i) => `<div class="flex flex-wrap items-center gap-2 p-3 border border-slate-200 rounded-xl">
-                        <div class="w-full min-w-0"><p class="font-semibold text-sm">${escapeHtml(k.nama)}</p><p class="text-xs text-slate-500 break-words">${escapeHtml(k.pilihan.join(", ") || "Ketik bebas")}</p></div>
-                        <button type="button" data-kat-geser="${i}" data-arah="-1" aria-label="Naikkan" ${i === 0 ? "disabled" : ""} class="px-3 py-2 text-sm bg-slate-100 rounded-lg disabled:opacity-30">▲</button>
-                        <button type="button" data-kat-geser="${i}" data-arah="1" aria-label="Turunkan" ${i === kategori.length - 1 ? "disabled" : ""} class="px-3 py-2 text-sm bg-slate-100 rounded-lg disabled:opacity-30">▼</button>
-                        <button type="button" data-kat-edit="${i}" class="px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 rounded-lg">Ubah</button>
-                        <button type="button" data-kat-hapus="${i}" class="px-3 py-2 text-xs font-semibold text-rose-700 bg-rose-50 rounded-lg">Hapus</button>
-                    </div>`).join("") || `<p class="text-sm text-slate-500">Belum ada kategori tambahan.</p>`;
+                const semua = urutanSemua();
+                const tombol = "px-3 py-2 text-sm bg-slate-100 rounded-lg disabled:opacity-30";
+                document.getElementById("katList").innerHTML = semua.map((n, pos) => {
+                    const i = kategori.findIndex(k => k.nama === n);
+                    const aksi = i < 0
+                        ? `<span class="text-xs text-slate-400">Bawaan</span>`
+                        : `<button type="button" data-kat-edit="${i}" class="px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 rounded-lg">Ubah</button>
+                           <button type="button" data-kat-hapus="${i}" class="px-3 py-2 text-xs font-semibold text-rose-700 bg-rose-50 rounded-lg">Hapus</button>`;
+                    return `<div class="flex items-center gap-2 p-2 border border-slate-200 rounded-xl">
+                        <p class="flex-1 min-w-0 break-words font-semibold text-sm">${escapeHtml(BAWAAN[n] || n)}</p>
+                        <button type="button" data-geser="${pos}" data-arah="-1" aria-label="Naikkan" ${pos === 0 ? "disabled" : ""} class="${tombol}">▲</button>
+                        <button type="button" data-geser="${pos}" data-arah="1" aria-label="Turunkan" ${pos === semua.length - 1 ? "disabled" : ""} class="${tombol}">▼</button>
+                        ${aksi}
+                    </div>`;
+                }).join("");
+            }
+
+            function susunTab() {
+                const bar = document.getElementById("masterTabsBar");
+                urutanSemua().forEach(n => {
+                    const tab = bar.querySelector(`[data-master-tab="${n}"]`);
+                    if (tab) tab.parentElement.appendChild(tab);
+                });
             }
 
             function bindKategori() {
                 const nama = document.getElementById("katNama"), pilihan = document.getElementById("katPilihan");
+                // Simpan posisi asli kolom bawaan supaya bisa disusun ulang
+                Object.keys(BAWAAN).forEach(n => {
+                    kotakForm[n] = document.getElementById(ID_FORM[n]).parentElement;
+                    kotakDetail[n] = document.getElementById(ID_DETAIL[n]).parentElement;
+                    kotakLap[n] = document.getElementById("lap_" + n).parentElement;
+                });
+                kotakForm.wilayah.parentElement.before(document.getElementById("formKategori"));
+                document.getElementById("btnKelolaDaftar").addEventListener("click", susunTab);
                 document.getElementById("btnKategori").addEventListener("click", () => {
                     nama.value = pilihan.value = "";
                     renderKategori();
@@ -2179,10 +2235,14 @@ function showLoginScreen() {
                 });
                 document.getElementById("katList").addEventListener("click", async (e) => {
                     const ubah = e.target.closest("[data-kat-edit]"), hapus = e.target.closest("[data-kat-hapus]");
-                    const geser = e.target.closest("[data-kat-geser]");
+                    const geser = e.target.closest("[data-geser]");
                     if (geser) {
-                        const k = kategori[geser.dataset.katGeser];
-                        if (await api("moveKategori", { nama: k.nama, arah: Number(geser.dataset.arah) })) renderKategori();
+                        const baru = urutanSemua(), i = Number(geser.dataset.geser), j = i + Number(geser.dataset.arah);
+                        [baru[i], baru[j]] = [baru[j], baru[i]];
+                        if (await api("saveUrutan", { urutan: baru })) {
+                            renderKategori();
+                            susunTab();
+                        }
                     } else if (ubah) {
                         const k = kategori[ubah.dataset.katEdit];
                         nama.value = k.nama;
