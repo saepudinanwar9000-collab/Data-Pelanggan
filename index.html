@@ -1,1 +1,2413 @@
-hello world
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Pelanggan WiFi Purnama Net</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS (XLSX) CDN -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <!-- jsPDF & jsPDF-AutoTable CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        @keyframes toastSlide {
+            from { transform: translateY(16px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-enter { animation: toastSlide 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes modalPop {
+            from { transform: scale(0.96); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .modal-pop { animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        .login-bg {
+            background-color: #0f172a;
+            background-image:
+                radial-gradient(at 15% 20%, rgba(37, 99, 235, 0.30) 0px, transparent 50%),
+                radial-gradient(at 85% 15%, rgba(79, 70, 229, 0.25) 0px, transparent 45%),
+                radial-gradient(at 50% 90%, rgba(16, 185, 129, 0.14) 0px, transparent 50%);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ========================================== -->
+    <!-- HALAMAN LOGIN (DARK-SLATE GLASSMORPHISM)   -->
+    <!-- ========================================== -->
+    <div id="loginScreen" class="login-bg fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md my-auto">
+            <div class="bg-white/10 backdrop-blur-xl border border-white/15 rounded-3xl shadow-2xl p-7 sm:p-8 text-white">
+                <div class="flex flex-col items-center text-center mb-7">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/30 mb-4">
+                        <i data-lucide="wifi" class="w-7 h-7"></i>
+                    </div>
+                    <h1 class="text-2xl font-extrabold tracking-tight text-white">Purnama Net</h1>
+                    <p class="text-xs sm:text-sm text-slate-300 mt-1">Database Pelanggan WiFi &amp; Teknis Fiber Optik</p>
+                </div>
+
+                <!-- Alert Error Login -->
+                <div id="loginError" class="hidden mb-4 px-4 py-3 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-200 text-xs font-medium flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-rose-400"></i>
+                    <span id="loginErrorText">Username atau password salah.</span>
+                </div>
+
+                <form id="loginForm" class="space-y-4">
+                    <div>
+                        <label for="loginUsername" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Username</label>
+                        <div class="relative">
+                            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input
+                                type="text"
+                                id="loginUsername"
+                                required
+                                autocomplete="username"
+                                placeholder="Masukkan username"
+                                class="w-full pl-10 pr-4 py-3 text-sm bg-slate-900/60 border border-white/15 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-400 transition-all"
+                            >
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="loginPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Password</label>
+                        <div class="relative">
+                            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input
+                                type="password"
+                                id="loginPassword"
+                                required
+                                autocomplete="current-password"
+                                placeholder="Masukkan password"
+                                class="w-full pl-10 pr-12 py-3 text-sm bg-slate-900/60 border border-white/15 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-400 transition-all"
+                            >
+                            <button
+                                type="button"
+                                data-toggle-pwd="loginPassword"
+                                class="absolute right-2 top-1/2 -translate-y-1/2 z-10 text-slate-300 hover:text-white transition-colors p-2 rounded-lg focus:outline-none"
+                                title="Lihat/Sembunyikan password"
+                                aria-label="Lihat atau sembunyikan password"
+                            >
+                                <i data-lucide="eye" class="w-4 h-4 pointer-events-none"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="w-full py-3 mt-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-[0.98] text-white font-semibold text-sm rounded-xl shadow-lg shadow-blue-600/25 transition-all flex items-center justify-center gap-2"
+                    >
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>Masuk ke Dashboard</span>
+                    </button>
+                </form>
+
+                <div class="mt-6 pt-5 border-t border-white/10 text-center">
+                    <p class="text-[11px] text-slate-400">
+                        Wifi Purnama Network &bull; Data tersimpan aman di browser Anda
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- APLIKASI UTAMA (DASHBOARD)                 -->
+    <!-- ========================================== -->
+    <div id="mainApp" class="hidden min-h-screen flex flex-col">
+
+        <!-- Header -->
+        <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3.5 gap-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-200 shrink-0">
+                                <i data-lucide="wifi" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-none">
+                                    Purnama Net
+                                </h1>
+                                <p class="text-xs text-slate-500 font-medium mt-1">
+                                    Database Pelanggan WiFi &amp; Teknis Fiber Optik
+                                </p>
+                            </div>
+                        </div>
+
+                        <button type="button" id="btnLogoutMobile" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                            <span>Keluar</span>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Badge User Aktif -->
+                        <div class="inline-flex items-center gap-2 px-3 py-2 bg-slate-100/90 border border-slate-200/80 rounded-xl mr-1">
+                            <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-slate-700 to-slate-900 text-white flex items-center justify-center text-xs font-bold shrink-0" id="headerUserAvatar">A</div>
+                            <div class="leading-tight">
+                                <div class="text-xs font-bold text-slate-900" id="headerUserName">Anwar</div>
+                                <span id="headerUserRoleBadge" class="inline-flex items-center text-[10px] font-bold uppercase tracking-wider text-blue-700">Admin</span>
+                            </div>
+                        </div>
+
+                        <button type="button" id="btnKelolaUser" class="admin-only inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 rounded-xl transition-colors">
+                            <i data-lucide="shield-check" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Kelola User</span>
+                        </button>
+
+                        <button type="button" id="btnKelolaDaftar" class="admin-only inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                            <i data-lucide="settings-2" class="w-4 h-4 text-blue-600"></i>
+                            <span class="hidden sm:inline">Kelola Daftar</span>
+                        </button>
+
+                        <button type="button" id="btnExportCsv" class="admin-only inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 hover:text-blue-600 transition-colors shadow-sm">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span class="hidden md:inline">Ekspor CSV</span>
+                        </button>
+
+                        <button type="button" id="btnAddCustomer" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 active:scale-95 transition-all shadow-sm shadow-blue-200">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>Tambah Pelanggan</span>
+                        </button>
+
+                        <button type="button" id="btnLogoutDesktop" title="Logout" class="hidden lg:inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+            <!-- Info Banner untuk Role Input Saja -->
+            <div id="inputOnlyBanner" class="hidden px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200/80 text-amber-800 text-xs sm:text-sm flex items-center gap-2.5">
+                <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                <span>Anda login dengan akses <strong>Input Pelanggan Saja</strong>. Anda dapat melihat data, mencetak/menyalin detail, dan menambahkan pelanggan baru, namun tidak dapat mengedit atau menghapus data.</span>
+            </div>
+
+            <!-- KPI Ringkasan -->
+            <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Pelanggan</p>
+                        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <h3 id="kpiTotal" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">0</h3>
+                    <p class="text-[11px] text-slate-400 mt-1">Tersimpan lokal</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Status Aktif</p>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <h3 id="kpiActive" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-2">0</h3>
+                    <p class="text-[11px] text-slate-500 mt-1"><span id="kpiActivePercent" class="font-semibold text-emerald-600">0%</span> dari total</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Nonaktif</p>
+                        <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                            <i data-lucide="user-x" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <h3 id="kpiInactive" class="text-2xl sm:text-3xl font-bold text-slate-600 mt-2">0</h3>
+                    <p class="text-[11px] text-slate-400 mt-1">Tidak aktif</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Redaman Normal</p>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="signal-high" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <h3 id="kpiSignalNormal" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-2">0</h3>
+                    <p class="text-[11px] text-slate-400 mt-1">&ge; -22.0 dBm</p>
+                </div>
+
+                <div class="col-span-2 lg:col-span-1 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Waspada / Tinggi</p>
+                        <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="signal-low" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <h3 id="kpiSignalWarn" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-2">0</h3>
+                    <p class="text-[11px] text-slate-500 mt-1"><span id="kpiSignalHighCount" class="font-semibold text-rose-600">0 Tinggi</span> (&lt; -26 dBm)</p>
+                </div>
+            </section>
+
+            <!-- Search & Filters -->
+            <section class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div class="md:col-span-4 relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input
+                            type="text"
+                            id="searchInput"
+                            placeholder="Cari ID, nama, WA, alamat, secret, fee sales..."
+                            class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                        >
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:col-span-8 md:grid-cols-5 gap-2.5">
+                        <select id="filterArea" class="px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-700">
+                            <option value="">Semua Wilayah</option>
+                        </select>
+
+                        <select id="filterStatus" class="px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-700">
+                            <option value="">Semua Status</option>
+                            <option value="Aktif">Aktif</option>
+                            <option value="Nonaktif">Nonaktif</option>
+                        </select>
+
+                        <select id="filterRedaman" class="px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-700">
+                            <option value="">Semua Redaman</option>
+                            <option value="normal">Normal (&ge; -22)</option>
+                            <option value="waspada">Waspada (-22.1 s/d -26)</option>
+                            <option value="tinggi">Tinggi (&lt; -26)</option>
+                        </select>
+
+                        <select id="filterModem" class="px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-700">
+                            <option value="">Semua Modem</option>
+                        </select>
+
+                        <div class="flex gap-2">
+                            <select id="filterJalur" class="flex-1 min-w-0 px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-700">
+                                <option value="">Semua Jalur</option>
+                            </select>
+                            <button type="button" id="btnResetFilters" title="Reset semua filter" class="px-3 py-2.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors shrink-0">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Legend Indikator Redaman -->
+                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
+                    <span class="font-semibold text-slate-600">Standar Redaman:</span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Normal (&ge; -22 dBm)
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span> Waspada (-22.1 s/d -26 dBm)
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-rose-500"></span> Tinggi (&lt; -26 dBm)
+                    </span>
+                </div>
+            </section>
+
+            <!-- Data List Section -->
+            <section id="customerListSection" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h2 class="text-base font-semibold text-slate-900">Daftar Pelanggan</h2>
+                    <span id="tableCount" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">0 Data</span>
+                </div>
+
+                <!-- Desktop Table View -->
+                <div class="hidden lg:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                                <th class="px-5 py-3.5 font-semibold">ID &amp; Pelanggan</th>
+                                <th class="px-4 py-3.5 font-semibold">Wilayah &amp; Alamat</th>
+                                <th class="px-4 py-3.5 font-semibold">Modem / Jalur</th>
+                                <th class="px-4 py-3.5 font-semibold">Paket &amp; Kabel</th>
+                                <th class="px-4 py-3.5 font-semibold">Redaman (dBm)</th>
+                                <th class="px-4 py-3.5 font-semibold">Secret / Sales / Kontribusi</th>
+                                <th class="px-4 py-3.5 font-semibold">Status</th>
+                                <th class="px-5 py-3.5 font-semibold text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customerTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile / Tablet Card View -->
+                <div id="customerCardList" class="lg:hidden divide-y divide-slate-100"></div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="hidden py-16 px-4 text-center">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
+                        <i data-lucide="search-x" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-base font-semibold text-slate-900">Data pelanggan tidak ditemukan</h3>
+                    <p class="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
+                        Coba ubah kata kunci pencarian atau filter, atau tambahkan pelanggan baru.
+                    </p>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="mt-auto border-t border-slate-200 bg-white py-4">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+                <p>&copy; 2027 <span class="font-semibold text-slate-700">Purnama Net</span> (Wifi Purnama Network). Database Pelanggan &amp; Teknis.</p>
+                <p>Data tersimpan otomatis di <code class="text-blue-600 font-medium">localStorage</code>.</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL FORM TAMBAH / EDIT PELANGGAN         -->
+    <!-- ========================================== -->
+    <div id="formModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="modal-pop bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto border border-slate-200">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+                <h3 id="formModalTitle" class="text-lg font-bold text-slate-900">Tambah Pelanggan Baru</h3>
+                <button type="button" data-close-modal="formModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="customerForm" class="p-6 space-y-4">
+                <input type="hidden" id="editModeId">
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="inputId" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">ID Pelanggan *</label>
+                        <input type="text" id="inputId" required placeholder="PN-001" class="w-full px-3.5 py-2.5 text-sm font-semibold text-blue-700 bg-blue-50/60 border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="inputNama" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Nama Lengkap *</label>
+                        <input type="text" id="inputNama" required placeholder="Contoh: Ahmad Hidayat" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="inputWa" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">No. WhatsApp *</label>
+                        <input type="tel" id="inputWa" required placeholder="081234567890" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="inputTglPasang" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Tanggal Pasang *</label>
+                        <input type="date" id="inputTglPasang" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="inputStatus" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Status *</label>
+                        <select id="inputStatus" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white">
+                            <option value="Aktif">Aktif</option>
+                            <option value="Nonaktif">Nonaktif</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="inputArea" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">Wilayah *</label>
+                            <button type="button" data-open-master="wilayah" class="admin-only text-[11px] font-medium text-blue-600 hover:underline">+ Kelola</button>
+                        </div>
+                        <select id="inputArea" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"></select>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="inputPaket" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">Paket *</label>
+                            <button type="button" data-open-master="paket" class="admin-only text-[11px] font-medium text-blue-600 hover:underline">+ Kelola</button>
+                        </div>
+                        <select id="inputPaket" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"></select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="inputAlamat" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Alamat / Patokan</label>
+                    <textarea id="inputAlamat" rows="2" placeholder="RT/RW, blok, atau patokan rumah..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"></textarea>
+                </div>
+
+                <!-- Parameter Teknis Fiber Optik -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
+                    <p class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="cpu" class="w-3.5 h-3.5 text-blue-600"></i> Data Teknis &amp; Perangkat
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="inputModem" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">Modem *</label>
+                                <button type="button" data-open-master="modem" class="admin-only text-[11px] font-medium text-blue-600 hover:underline">+ Kelola</button>
+                            </div>
+                            <select id="inputModem" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"></select>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="inputJalur" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">Jalur *</label>
+                                <button type="button" data-open-master="jalur" class="admin-only text-[11px] font-medium text-blue-600 hover:underline">+ Kelola</button>
+                            </div>
+                            <select id="inputJalur" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"></select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="inputRedaman" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Redaman (dBm) *</label>
+                            <div class="relative">
+                                <input type="number" step="0.1" id="inputRedaman" required placeholder="-18.5" class="w-full pl-3.5 pr-12 py-2.5 text-sm font-medium bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">dBm</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="inputJarak" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Jarak Kabel (meter)</label>
+                            <div class="relative">
+                                <input type="number" min="0" step="1" id="inputJarak" placeholder="120" class="w-full pl-3.5 pr-10 py-2.5 text-sm font-medium bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">m</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="inputKoordinat" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Titik Koordinat (Lat, Lng)</label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="text" id="inputKoordinat" placeholder="-6.5569, 107.4420" class="flex-1 px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                            <button type="button" id="btnLokasiSaya" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-xl transition-colors shrink-0">
+                                <i data-lucide="locate-fixed" class="w-4 h-4"></i>
+                                <span>Ambil GPS</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="inputCatatan" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Catatan Teknis (ODP / Port / Router)</label>
+                        <input type="text" id="inputCatatan" placeholder="Contoh: ODP-LA01 / Port 4 / ZTE F670L" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="inputFeeSales" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Fee Sales</label>
+                            <input type="text" id="inputFeeSales" placeholder="Contoh: 50000 / Dani" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="inputKontribusi" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Kontribusi</label>
+                            <input type="text" id="inputKontribusi" placeholder="Ketik manual..." class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="inputSecret" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Secret (PPPoE)</label>
+                            <input type="text" id="inputSecret" placeholder="Username / secret..." class="w-full px-3.5 py-2.5 text-sm font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                    <button type="button" data-close-modal="formModal" class="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors">
+                        Simpan Data
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL LIHAT / DETAIL PELANGGAN (17 FIELD)  -->
+    <!-- ========================================== -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="modal-pop bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[92vh] flex flex-col border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80 shrink-0">
+                <div>
+                    <span id="detailId" class="text-xs font-bold text-blue-600 tracking-wider uppercase">PN-001</span>
+                    <h3 id="detailNama" class="text-lg font-bold text-slate-900 leading-tight mt-0.5">Nama Pelanggan</h3>
+                </div>
+                <button type="button" data-close-modal="detailModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4 text-sm overflow-y-auto flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div id="detailStatusBadge"></div>
+                    <div id="detailRedamanBadge"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 pt-3 border-t border-slate-100">
+                    <div>
+                        <p class="text-xs text-slate-500">Nomor WhatsApp</p>
+                        <p id="detailWa" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500">Tanggal Pasang</p>
+                        <p id="detailTglPasang" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500">Wilayah</p>
+                        <p id="detailArea" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500">Paket</p>
+                        <p id="detailPaket" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500">Modem</p>
+                        <p id="detailModem" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500">Jalur</p>
+                        <p id="detailJalur" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500">Jarak Kabel</p>
+                        <p id="detailJarak" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500">Titik Koordinat</p>
+                        <p id="detailKoordinat" class="font-semibold text-slate-800 mt-0.5 break-all">-</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500">Fee Sales</p>
+                        <p id="detailFeeSales" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500">Kontribusi</p>
+                        <p id="detailKontribusi" class="font-semibold text-slate-800 mt-0.5">-</p>
+                    </div>
+                    <div class="col-span-2">
+                        <p class="text-xs text-slate-500">Secret (PPPoE)</p>
+                        <p id="detailSecret" class="font-mono font-semibold text-indigo-700 bg-indigo-50 px-3 py-2 rounded-xl mt-1 break-all">-</p>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100">
+                    <p class="text-xs text-slate-500">Alamat / Patokan</p>
+                    <p id="detailAlamat" class="font-medium text-slate-800 mt-0.5">-</p>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Catatan Teknis (ODP / Port / Router)</p>
+                    <p id="detailCatatan" class="text-slate-700 mt-1">-</p>
+                </div>
+
+                <!-- Kotak Fallback Salin Manual -->
+                <div id="copyFallbackBox" class="hidden p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-bold text-indigo-800 flex items-center gap-1.5">
+                            <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            Tekan Ctrl+C / Salin manual:
+                        </p>
+                        <button type="button" id="btnCloseCopyFallback" class="text-[11px] font-semibold text-indigo-600 hover:underline">Tutup</button>
+                    </div>
+                    <textarea id="copyFallbackTextarea" rows="7" readonly class="w-full p-2.5 text-xs font-mono bg-white border border-indigo-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400/40"></textarea>
+                </div>
+            </div>
+
+            <!-- Footer Modal Detail -->
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 space-y-2.5 shrink-0">
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" id="btnPrintPdf" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 rounded-xl transition-colors">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <span>Cetak PDF</span>
+                    </button>
+                    <button type="button" id="btnPrintExcel" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 rounded-xl transition-colors">
+                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                        <span>Cetak Excel</span>
+                    </button>
+                    <button type="button" id="btnCopyText" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 rounded-xl transition-colors">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Salin Teks</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <a id="detailWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+                    </a>
+                    <a id="detailMapsBtn" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors">
+                        <i data-lucide="map-pin" class="w-4 h-4"></i> Maps
+                    </a>
+                    <button type="button" id="detailEditBtn" class="admin-only px-4 py-2.5 text-sm font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 rounded-xl transition-colors">
+                        Edit
+                    </button>
+                    <button type="button" data-close-modal="detailModal" class="px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl transition-colors">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL KELOLA USER (KHUSUS ADMIN)           -->
+    <!-- ========================================== -->
+    <div id="usersModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="modal-pop bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="shield-check" class="w-5 h-5 text-indigo-600"></i>
+                        Kelola User &amp; Hak Akses
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Tambah, ubah, atau hapus akun user.</p>
+                </div>
+                <button type="button" data-close-modal="usersModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                <form id="userForm" class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                    <input type="hidden" id="editUserOriginalUsername">
+                    <div class="flex items-center justify-between">
+                        <h4 id="userFormTitle" class="text-xs font-bold uppercase tracking-wider text-slate-700">Tambah User Baru</h4>
+                        <button type="button" id="btnCancelEditUser" class="hidden text-xs font-medium text-rose-600 hover:underline">Batal Edit</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="userFullName" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Nama Lengkap *</label>
+                            <input type="text" id="userFullName" required placeholder="Contoh: Budi Teknisi" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label for="userUsername" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Username *</label>
+                            <input type="text" id="userUsername" required placeholder="Contoh: budi" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label for="userPassword" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Password *</label>
+                            <div class="relative">
+                                <input type="password" id="userPassword" required placeholder="Masukkan password" class="w-full pl-3 pr-11 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                                <button type="button" data-toggle-pwd="userPassword" class="absolute right-1.5 top-1/2 -translate-y-1/2 z-10 text-slate-400 hover:text-slate-700 p-1.5 rounded-lg" title="Lihat/Sembunyikan password" aria-label="Lihat atau sembunyikan password">
+                                    <i data-lucide="eye" class="w-4 h-4 pointer-events-none"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="userRole" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Hak Akses *</label>
+                            <select id="userRole" required class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                                <option value="input_only">Input Saja (Hanya Tambah Pelanggan)</option>
+                                <option value="admin">Admin (Akses Penuh)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end pt-1">
+                        <button type="submit" id="btnSaveUser" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>Simpan User</span>
+                        </button>
+                    </div>
+                </form>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Daftar Akun Terdaftar</h4>
+                    <div id="usersListContainer" class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden bg-white"></div>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button type="button" data-close-modal="usersModal" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl transition-colors">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL KELOLA DAFTAR MASTER (KHUSUS ADMIN)  -->
+    <!-- ========================================== -->
+    <div id="masterModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="modal-pop bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[88vh] flex flex-col border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Kelola Daftar Pilihan</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Tambah, ubah, atau hapus opsi untuk form &amp; filter.</p>
+                </div>
+                <button type="button" data-close-modal="masterModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="masterTabsBar" class="px-6 pt-3 border-b border-slate-200 flex gap-2 overflow-x-auto bg-slate-50/70">
+                <button type="button" data-master-tab="modem" id="tab-modem" class="master-tab px-3.5 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap">Modem</button>
+                <button type="button" data-master-tab="jalur" id="tab-jalur" class="master-tab px-3.5 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap">Jalur</button>
+                <button type="button" data-master-tab="wilayah" id="tab-wilayah" class="master-tab px-3.5 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap">Wilayah</button>
+                <button type="button" data-master-tab="paket" id="tab-paket" class="master-tab px-3.5 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap">Paket</button>
+            </div>
+
+            <form id="masterAddForm" class="px-6 py-4 border-b border-slate-100 flex gap-2">
+                <input type="text" id="newMasterItemInput" required placeholder="Ketik item baru..." class="flex-1 px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shrink-0">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Tambah
+                </button>
+            </form>
+
+            <div id="masterListContainer" class="flex-1 overflow-y-auto px-6 py-3 divide-y divide-slate-100"></div>
+
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button type="button" data-close-modal="masterModal" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl transition-colors">
+                    Selesai
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus Pelanggan -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="modal-pop bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 border border-slate-200 text-center">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
+                <i data-lucide="trash-2" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Hapus Pelanggan?</h3>
+            <p class="text-sm text-slate-500 mt-2">
+                Data <strong id="deleteCustomerName" class="text-slate-800"></strong> akan dihapus permanen dari penyimpanan lokal.
+            </p>
+            <div class="mt-6 flex items-center gap-3">
+                <button type="button" data-close-modal="deleteModal" class="flex-1 px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                    Batal
+                </button>
+                <button type="button" id="btnConfirmDelete" class="flex-1 px-4 py-2.5 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition-colors">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[110] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT (COMPLETE & BUG-FREE)           -->
+    <!-- ========================================== -->
+    <script>
+        (function () {
+            "use strict";
+
+            // Kunci Penyimpanan LocalStorage
+            const STORAGE_USERS_KEY = "purnama_net_users_v3";
+            const STORAGE_SESSION_KEY = "purnama_net_session_v3";
+            const STORAGE_CUSTOMERS_KEY = "purnama_net_customers_v3";
+            const STORAGE_MASTERS_KEY = "purnama_net_masters_v3";
+
+            // Default Admin Utama
+            const DEFAULT_USERS = [
+                {
+                    username: "Anwar",
+                    password: "Lbpd220799@",
+                    nama: "Anwar",
+                    role: "admin",
+                    isPrimary: true
+                }
+            ];
+
+            // Default Daftar Master
+            const DEFAULT_MASTERS = {
+                wilayah: [
+                    "Lebak Anyar", "Kertajaya", "Bongas", "Cigedogan", "Cisalada",
+                    "Cisarai", "Bunisari", "Lembur Situ", "Cimaung", "MJR",
+                    "Ciselang", "Perum LC", "PPCI"
+                ],
+                paket: ["10 Mbps", "20 Mbps", "30 Mbps", "50 Mbps", "100 Mbps"],
+                modem: ["Huawei", "GM", "ZTE"],
+                jalur: ["GPON", "EPON"]
+            };
+
+            // 5 Data Sampel Realistis
+            const DEFAULT_CUSTOMERS = [
+                {
+                    id: "PN-001",
+                    nama: "Ahmad Hidayat",
+                    wa: "081234567890",
+                    wilayah: "Lebak Anyar",
+                    alamat: "RT 02/01 Depan Mushola Al-Ikhlas",
+                    paket: "20 Mbps",
+                    tglPasang: "2026-08-12",
+                    status: "Aktif",
+                    redaman: -18.4,
+                    modem: "Huawei",
+                    jalur: "GPON",
+                    jarakKabel: 85,
+                    koordinat: "-6.5569, 107.4420",
+                    catatan: "ODP-LA01 / Port 2 / SN: HWTC8821A",
+                    feeSales: "50000 - Dani",
+                    kontribusi: "Tim Pemasangan A",
+                    secret: "ahmad_la01"
+                },
+                {
+                    id: "PN-002",
+                    nama: "Siti Nurhaliza",
+                    wa: "085712345678",
+                    wilayah: "Perum LC",
+                    alamat: "Blok C No. 14",
+                    paket: "30 Mbps",
+                    tglPasang: "2026-09-05",
+                    status: "Aktif",
+                    redaman: -21.6,
+                    modem: "ZTE",
+                    jalur: "GPON",
+                    jarakKabel: 140,
+                    koordinat: "-6.5482, 107.4511",
+                    catatan: "ODP-PLC03 / Port 5 / ZTE F670L",
+                    feeSales: "50000",
+                    kontribusi: "Mandiri",
+                    secret: "siti_plc14"
+                },
+                {
+                    id: "PN-003",
+                    nama: "Deden Kurniawan",
+                    wa: "082198765432",
+                    wilayah: "Kertajaya",
+                    alamat: "Jl. Raya Kertajaya RT 05/02",
+                    paket: "50 Mbps",
+                    tglPasang: "2026-10-01",
+                    status: "Aktif",
+                    redaman: -23.8,
+                    modem: "GM",
+                    jalur: "EPON",
+                    jarakKabel: 210,
+                    koordinat: "-6.5615, 107.4395",
+                    catatan: "ODP-KTJ02 / Port 1 / Patchcord hijau",
+                    feeSales: "75000 - Raka",
+                    kontribusi: "Promo Referral",
+                    secret: "deden_ktj02"
+                },
+                {
+                    id: "PN-004",
+                    nama: "Rina Marlina",
+                    wa: "087811223344",
+                    wilayah: "Bongas",
+                    alamat: "RT 01/04 Samping Warung Bu Eni",
+                    paket: "10 Mbps",
+                    tglPasang: "2026-05-19",
+                    status: "Nonaktif",
+                    redaman: -27.2,
+                    modem: "ZTE",
+                    jalur: "EPON",
+                    jarakKabel: 275,
+                    koordinat: "-6.5710, 107.4602",
+                    catatan: "ODP-BGS01 / Port 7 / Tarikan tiang jauh",
+                    feeSales: "",
+                    kontribusi: "",
+                    secret: "rina_bgs01"
+                },
+                {
+                    id: "PN-005",
+                    nama: "Ujang Supriatna",
+                    wa: "081355667788",
+                    wilayah: "PPCI",
+                    alamat: "Blok A2 No. 7",
+                    paket: "100 Mbps",
+                    tglPasang: "2026-11-10",
+                    status: "Aktif",
+                    redaman: -19.1,
+                    modem: "Huawei",
+                    jalur: "GPON",
+                    jarakKabel: 95,
+                    koordinat: "-6.5403, 107.4488",
+                    catatan: "ODP-PPCI04 / Port 3 / HG8245H5",
+                    feeSales: "100000",
+                    kontribusi: "Direct Sales",
+                    secret: "ujang_ppci07"
+                }
+            ];
+
+            // State Aplikasi
+            let users = [];
+            let currentSession = null;
+            let masters = {};
+            let customers = [];
+            let deleteTargetId = null;
+            let currentViewingCustomer = null;
+            let currentMasterTab = "modem";
+            let editingMasterIndex = null;
+
+            // Helper Lucide Icons Aman
+            function refreshIcons() {
+                if (window.lucide && typeof window.lucide.createIcons === "function") {
+                    window.lucide.createIcons();
+                }
+            }
+
+            // Helper Escape HTML
+            function escapeHtml(text) {
+                const div = document.createElement("div");
+                div.textContent = text == null ? "" : String(text);
+                return div.innerHTML;
+            }
+
+            // Helper Format Tanggal
+            function formatDate(dateStr) {
+                if (!dateStr) return "-";
+                const d = new Date(dateStr);
+                if (isNaN(d.getTime())) return dateStr;
+                return d.toLocaleDateString("id-ID", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric"
+                });
+            }
+
+            // Helper Nomor WhatsApp
+            function formatWaNumber(wa) {
+                let cleaned = String(wa || "").replace(/\D/g, "");
+                if (cleaned.startsWith("0")) return "62" + cleaned.slice(1);
+                if (cleaned && !cleaned.startsWith("62")) return "62" + cleaned;
+                return cleaned;
+            }
+
+            // Helper Google Maps URL
+            function getMapsUrl(koordinat) {
+                if (!koordinat || !String(koordinat).trim()) return null;
+                return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(String(koordinat).trim());
+            }
+
+            // Helper Toast Notification
+            function showToast(message, type) {
+                const container = document.getElementById("toastContainer");
+                if (!container) return;
+
+                const toast = document.createElement("div");
+                let icon = "check-circle-2";
+                let iconColor = "text-emerald-400";
+
+                if (type === "error") {
+                    icon = "alert-circle";
+                    iconColor = "text-rose-400";
+                } else if (type === "info") {
+                    icon = "info";
+                    iconColor = "text-blue-400";
+                }
+
+                toast.className = "toast-enter pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg border border-slate-800";
+                toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 ${iconColor} shrink-0"></i><span>${escapeHtml(message)}</span>`;
+                container.appendChild(toast);
+                refreshIcons();
+
+                setTimeout(() => {
+                    toast.style.opacity = "0";
+                    toast.style.transform = "translateY(8px)";
+                    toast.style.transition = "all 0.2s ease";
+                    setTimeout(() => toast.remove(), 220);
+                }, 2800);
+            }
+
+            // Helper Buka / Tutup Modal
+            function showModal(id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.remove("hidden");
+                el.classList.add("flex");
+                refreshIcons();
+            }
+
+            function hideModal(id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.add("hidden");
+                el.classList.remove("flex");
+                if (id === "detailModal") {
+                    currentViewingCustomer = null;
+                    const fb = document.getElementById("copyFallbackBox");
+                    if (fb) fb.classList.add("hidden");
+                }
+                if (id === "deleteModal") deleteTargetId = null;
+            }
+
+            // Role Check
+            function isAdmin() {
+                return Boolean(currentSession && currentSession.role === "admin");
+            }
+
+            // Kategori Redaman
+            function getRedamanCategory(val) {
+                const num = parseFloat(val);
+                if (isNaN(num)) return "normal";
+                if (num >= -22) return "normal";
+                if (num >= -26) return "waspada";
+                return "tinggi";
+            }
+
+            function getRedamanBadge(val) {
+                const num = parseFloat(val);
+                const displayVal = isNaN(num) ? "-" : `${num.toFixed(1)} dBm`;
+                const cat = getRedamanCategory(num);
+
+                if (cat === "tinggi") {
+                    return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/80" title="Tinggi (< -26 dBm)">
+                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>${displayVal}
+                    </span>`;
+                }
+                if (cat === "waspada") {
+                    return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/80" title="Waspada (-22.1 s/d -26 dBm)">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${displayVal}
+                    </span>`;
+                }
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80" title="Normal (≥ -22 dBm)">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${displayVal}
+                </span>`;
+            }
+
+            function getStatusBadge(status) {
+                if (status === "Aktif") {
+                    return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aktif
+                    </span>`;
+                }
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Nonaktif
+                </span>`;
+            }
+
+            // ==========================================
+            // LOAD & SAVE STORAGE
+            // ==========================================
+            function loadUsers() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_USERS_KEY);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        users = Array.isArray(parsed) && parsed.length > 0 ? parsed : JSON.parse(JSON.stringify(DEFAULT_USERS));
+                    } else {
+                        users = JSON.parse(JSON.stringify(DEFAULT_USERS));
+                        saveUsers();
+                    }
+                } catch (e) {
+                    users = JSON.parse(JSON.stringify(DEFAULT_USERS));
+                }
+            }
+
+            function saveUsers() {
+                try {
+                    localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+                } catch (e) {
+                    showToast("Gagal menyimpan data user", "error");
+                }
+            }
+
+            function loadMasters() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_MASTERS_KEY);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        masters = {
+                            wilayah: Array.isArray(parsed.wilayah) ? parsed.wilayah : [...DEFAULT_MASTERS.wilayah],
+                            paket: Array.isArray(parsed.paket) ? parsed.paket : [...DEFAULT_MASTERS.paket],
+                            modem: Array.isArray(parsed.modem) ? parsed.modem : [...DEFAULT_MASTERS.modem],
+                            jalur: Array.isArray(parsed.jalur) ? parsed.jalur : [...DEFAULT_MASTERS.jalur]
+                        };
+                    } else {
+                        masters = JSON.parse(JSON.stringify(DEFAULT_MASTERS));
+                        saveMasters();
+                    }
+                } catch (e) {
+                    masters = JSON.parse(JSON.stringify(DEFAULT_MASTERS));
+                }
+            }
+
+            function saveMasters() {
+                try {
+                    localStorage.setItem(STORAGE_MASTERS_KEY, JSON.stringify(masters));
+                } catch (e) {
+                    showToast("Gagal menyimpan daftar pilihan", "error");
+                }
+            }
+
+            function loadCustomers() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_CUSTOMERS_KEY);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        customers = Array.isArray(parsed) ? parsed : [...DEFAULT_CUSTOMERS];
+                    } else {
+                        customers = [...DEFAULT_CUSTOMERS];
+                        saveCustomers();
+                    }
+                } catch (e) {
+                    customers = [...DEFAULT_CUSTOMERS];
+                }
+            }
+
+            function saveCustomers() {
+                try {
+                    localStorage.setItem(STORAGE_CUSTOMERS_KEY, JSON.stringify(customers));
+                } catch (e) {
+                    showToast("Gagal menyimpan data pelanggan", "error");
+                }
+            }
+
+            // ==========================================
+            // AUTENTIKASI & SESSION
+            // ==========================================
+            function checkSession() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_SESSION_KEY);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        const found = users.find(u => u.username.toLowerCase() === String(parsed.username || "").toLowerCase());
+                        if (found) {
+                            currentSession = {
+                                username: found.username,
+                                nama: found.nama,
+                                role: found.role
+                            };
+                            showMainApp();
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    // lanjut ke login
+                }
+                showLoginScreen();
+            }
+
+            function showLoginScreen() {
+                document.getElementById("loginScreen").classList.remove("hidden");
+                document.getElementById("mainApp").classList.add("hidden");
+                document.getElementById("loginError").classList.add("hidden");
+                const pwd = document.getElementById("loginPassword");
+                pwd.value = "";
+                pwd.type = "password";
+                const toggleBtn = document.querySelector('[data-toggle-pwd="loginPassword"]');
+                if (toggleBtn) {
+                    toggleBtn.innerHTML = `<i data-lucide="eye" class="w-4 h-4 pointer-events-none"></i>`;
+                }
+                refreshIcons();
+            }
+
+            function showMainApp() {
+                document.getElementById("loginScreen").classList.add("hidden");
+                document.getElementById("mainApp").classList.remove("hidden");
+
+                document.getElementById("headerUserName").textContent = currentSession.nama || currentSession.username;
+                document.getElementById("headerUserAvatar").textContent = (currentSession.nama || currentSession.username).charAt(0).toUpperCase();
+                const roleBadge = document.getElementById("headerUserRoleBadge");
+
+                if (isAdmin()) {
+                    roleBadge.textContent = "Admin";
+                    roleBadge.className = "inline-flex items-center text-[10px] font-bold uppercase tracking-wider text-blue-700";
+                    document.getElementById("inputOnlyBanner").classList.add("hidden");
+                } else {
+                    roleBadge.textContent = "Input Saja";
+                    roleBadge.className = "inline-flex items-center text-[10px] font-bold uppercase tracking-wider text-amber-700";
+                    document.getElementById("inputOnlyBanner").classList.remove("hidden");
+                }
+
+                document.querySelectorAll(".admin-only").forEach(el => {
+                    if (isAdmin()) el.classList.remove("hidden");
+                    else el.classList.add("hidden");
+                });
+
+                syncAllDropdowns();
+                updateKPIs();
+                renderData();
+                refreshIcons();
+            }
+
+            function handleLogin(e) {
+                e.preventDefault();
+                const uname = document.getElementById("loginUsername").value.trim();
+                const pwd = document.getElementById("loginPassword").value;
+                const errorBox = document.getElementById("loginError");
+                const errorText = document.getElementById("loginErrorText");
+
+                const found = users.find(u => u.username.toLowerCase() === uname.toLowerCase() && u.password === pwd);
+                if (!found) {
+                    errorText.textContent = "Username atau password salah. Silakan coba lagi.";
+                    errorBox.classList.remove("hidden");
+                    return;
+                }
+
+                errorBox.classList.add("hidden");
+                currentSession = {
+                    username: found.username,
+                    nama: found.nama,
+                    role: found.role
+                };
+                localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(currentSession));
+                showMainApp();
+                showToast(`Selamat datang, ${found.nama}!`, "success");
+            }
+
+            function handleLogout() {
+                currentSession = null;
+                localStorage.removeItem(STORAGE_SESSION_KEY);
+                showLoginScreen();
+                showToast("Anda telah keluar dari akun.", "info");
+            }
+
+            // ==========================================
+            // SINKRONISASI DROPDOWN & KPI
+            // ==========================================
+            function syncAllDropdowns() {
+                const fill = (elId, items, allLabel) => {
+                    const el = document.getElementById(elId);
+                    if (!el) return;
+                    const prev = el.value;
+                    el.innerHTML = allLabel !== null ? `<option value="">${allLabel}</option>` : "";
+                    items.forEach(item => {
+                        const opt = document.createElement("option");
+                        opt.value = item;
+                        opt.textContent = item;
+                        el.appendChild(opt);
+                    });
+                    if (items.includes(prev) || prev === "") {
+                        el.value = prev;
+                    }
+                };
+
+                fill("filterArea", masters.wilayah, "Semua Wilayah");
+                fill("filterModem", masters.modem, "Semua Modem");
+                fill("filterJalur", masters.jalur, "Semua Jalur");
+
+                fill("inputArea", masters.wilayah, null);
+                fill("inputPaket", masters.paket, null);
+                fill("inputModem", masters.modem, null);
+                fill("inputJalur", masters.jalur, null);
+            }
+
+            function generateNextId() {
+                let maxNum = 0;
+                customers.forEach(c => {
+                    const match = /^PN-(\d+)$/i.exec(String(c.id || ""));
+                    if (match) {
+                        const num = parseInt(match[1], 10);
+                        if (num > maxNum) maxNum = num;
+                    }
+                });
+                return `PN-${String(maxNum + 1).padStart(3, "0")}`;
+            }
+
+            function updateKPIs() {
+                const total = customers.length;
+                const aktif = customers.filter(c => c.status === "Aktif").length;
+                const nonaktif = customers.filter(c => c.status === "Nonaktif").length;
+                const normal = customers.filter(c => getRedamanCategory(c.redaman) === "normal").length;
+                const waspada = customers.filter(c => getRedamanCategory(c.redaman) === "waspada").length;
+                const tinggi = customers.filter(c => getRedamanCategory(c.redaman) === "tinggi").length;
+
+                document.getElementById("kpiTotal").textContent = total;
+                document.getElementById("kpiActive").textContent = aktif;
+                document.getElementById("kpiActivePercent").textContent = total > 0 ? Math.round((aktif / total) * 100) + "%" : "0%";
+                document.getElementById("kpiInactive").textContent = nonaktif;
+                document.getElementById("kpiSignalNormal").textContent = normal;
+                document.getElementById("kpiSignalWarn").textContent = waspada + tinggi;
+                document.getElementById("kpiSignalHighCount").textContent = `${tinggi} Tinggi`;
+            }
+
+            // ==========================================
+            // RENDER TABEL & KARTU (EVENT DELEGATION)
+            // ==========================================
+            function renderData() {
+                const q = document.getElementById("searchInput").value.toLowerCase().trim();
+                const fArea = document.getElementById("filterArea").value;
+                const fStatus = document.getElementById("filterStatus").value;
+                const fRedaman = document.getElementById("filterRedaman").value;
+                const fModem = document.getElementById("filterModem").value;
+                const fJalur = document.getElementById("filterJalur").value;
+                const adminUser = isAdmin();
+
+                const filtered = customers.filter(c => {
+                    const matchSearch =
+                        String(c.id || "").toLowerCase().includes(q) ||
+                        String(c.nama || "").toLowerCase().includes(q) ||
+                        String(c.wa || "").toLowerCase().includes(q) ||
+                        String(c.alamat || "").toLowerCase().includes(q) ||
+                        String(c.modem || "").toLowerCase().includes(q) ||
+                        String(c.jalur || "").toLowerCase().includes(q) ||
+                        String(c.catatan || "").toLowerCase().includes(q) ||
+                        String(c.feeSales || "").toLowerCase().includes(q) ||
+                        String(c.kontribusi || "").toLowerCase().includes(q) ||
+                        String(c.secret || "").toLowerCase().includes(q);
+                    const matchArea = !fArea || c.wilayah === fArea;
+                    const matchStatus = !fStatus || c.status === fStatus;
+                    const matchRedaman = !fRedaman || getRedamanCategory(c.redaman) === fRedaman;
+                    const matchModem = !fModem || c.modem === fModem;
+                    const matchJalur = !fJalur || c.jalur === fJalur;
+                    return matchSearch && matchArea && matchStatus && matchRedaman && matchModem && matchJalur;
+                });
+
+                const tbody = document.getElementById("customerTableBody");
+                const cardList = document.getElementById("customerCardList");
+                const emptyState = document.getElementById("emptyState");
+                document.getElementById("tableCount").textContent = `${filtered.length} Data`;
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = "";
+                    cardList.innerHTML = "";
+                    emptyState.classList.remove("hidden");
+                    return;
+                }
+
+                emptyState.classList.add("hidden");
+
+                // Desktop Table
+                tbody.innerHTML = filtered.map(c => {
+                    const waUrl = `https://wa.me/${formatWaNumber(c.wa)}`;
+                    const mapsUrl = getMapsUrl(c.koordinat);
+                    const jarakText = c.jarakKabel ? `${c.jarakKabel} m` : "-";
+                    const safeId = escapeHtml(c.id);
+
+                    return `
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="px-5 py-4">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700">${safeId}</span>
+                                    <span class="font-semibold text-slate-900">${escapeHtml(c.nama)}</span>
+                                </div>
+                                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline mt-1">
+                                    <i data-lucide="message-circle" class="w-3 h-3"></i> ${escapeHtml(c.wa)}
+                                </a>
+                            </td>
+                            <td class="px-4 py-4">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">${escapeHtml(c.wilayah)}</span>
+                                <div class="text-xs text-slate-500 mt-1 max-w-[190px] truncate" title="${escapeHtml(c.alamat)}">${escapeHtml(c.alamat || "-")}</div>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <div class="font-medium text-slate-800 text-xs">${escapeHtml(c.modem || "-")}</div>
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 mt-1">${escapeHtml(c.jalur || "-")}</span>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <div class="font-medium text-slate-800 text-xs">${escapeHtml(c.paket)}</div>
+                                <div class="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                                    <i data-lucide="ruler" class="w-3 h-3"></i> ${jarakText}
+                                </div>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap">${getRedamanBadge(c.redaman)}</td>
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <div class="text-xs font-mono font-semibold text-indigo-700">${escapeHtml(c.secret || "-")}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5 max-w-[170px] truncate" title="Fee Sales: ${escapeHtml(c.feeSales || "-")} | Kontribusi: ${escapeHtml(c.kontribusi || "-")}">
+                                    Fee: ${escapeHtml(c.feeSales || "-")} &bull; Ktr: ${escapeHtml(c.kontribusi || "-")}
+                                </div>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap">${getStatusBadge(c.status)}</td>
+                            <td class="px-5 py-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1">
+                                    ${mapsUrl ? `
+                                        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" title="Google Maps" class="p-2 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white transition-colors">
+                                            <i data-lucide="map-pin" class="w-4 h-4 pointer-events-none"></i>
+                                        </a>
+                                    ` : ""}
+                                    <button type="button" data-action="view" data-id="${safeId}" title="Lihat Detail Pelanggan" class="p-2 rounded-lg text-slate-700 bg-slate-100 hover:bg-slate-800 hover:text-white transition-colors">
+                                        <i data-lucide="eye" class="w-4 h-4 pointer-events-none"></i>
+                                    </button>
+                                    ${adminUser ? `
+                                        <button type="button" data-action="edit" data-id="${safeId}" title="Edit Data" class="p-2 rounded-lg text-indigo-600 bg-indigo-50 hover:bg-indigo-600 hover:text-white transition-colors">
+                                            <i data-lucide="pencil" class="w-4 h-4 pointer-events-none"></i>
+                                        </button>
+                                        <button type="button" data-action="delete" data-id="${safeId}" title="Hapus Data" class="p-2 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white transition-colors">
+                                            <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
+                                        </button>
+                                    ` : ""}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
+
+                // Mobile Card List
+                cardList.innerHTML = filtered.map(c => {
+                    const waUrl = `https://wa.me/${formatWaNumber(c.wa)}`;
+                    const mapsUrl = getMapsUrl(c.koordinat);
+                    const jarakText = c.jarakKabel ? `${c.jarakKabel} m` : "-";
+                    const safeId = escapeHtml(c.id);
+
+                    return `
+                        <div class="p-4 space-y-3 hover:bg-slate-50/60 transition-colors">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700">${safeId}</span>
+                                        <h3 class="font-semibold text-slate-900 text-sm">${escapeHtml(c.nama)}</h3>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1">${escapeHtml(c.wa)} &bull; ${escapeHtml(c.wilayah)}</p>
+                                </div>
+                                ${getStatusBadge(c.status)}
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                ${getRedamanBadge(c.redaman)}
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${escapeHtml(c.modem || "-")} / ${escapeHtml(c.jalur || "-")}</span>
+                                <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(c.paket)} &bull; ${jarakText}</span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                ${c.secret ? `<span class="font-mono font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">Secret: ${escapeHtml(c.secret)}</span>` : ""}
+                                ${c.feeSales ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium">Fee: ${escapeHtml(c.feeSales)}</span>` : ""}
+                                ${c.kontribusi ? `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-medium">Kontribusi: ${escapeHtml(c.kontribusi)}</span>` : ""}
+                            </div>
+
+                            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                                <span class="text-[11px] text-slate-500">Pasang: ${formatDate(c.tglPasang)}</span>
+                                <div class="flex items-center gap-1.5">
+                                    <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="p-2 rounded-lg text-emerald-600 bg-emerald-50">
+                                        <i data-lucide="message-circle" class="w-4 h-4 pointer-events-none"></i>
+                                    </a>
+                                    ${mapsUrl ? `
+                                        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="p-2 rounded-lg text-blue-600 bg-blue-50">
+                                            <i data-lucide="map-pin" class="w-4 h-4 pointer-events-none"></i>
+                                        </a>
+                                    ` : ""}
+                                    <button type="button" data-action="view" data-id="${safeId}" title="Lihat Detail" class="p-2 rounded-lg text-slate-700 bg-slate-100">
+                                        <i data-lucide="eye" class="w-4 h-4 pointer-events-none"></i>
+                                    </button>
+                                    ${adminUser ? `
+                                        <button type="button" data-action="edit" data-id="${safeId}" title="Edit Data" class="p-2 rounded-lg text-indigo-600 bg-indigo-50">
+                                            <i data-lucide="pencil" class="w-4 h-4 pointer-events-none"></i>
+                                        </button>
+                                        <button type="button" data-action="delete" data-id="${safeId}" title="Hapus Data" class="p-2 rounded-lg text-rose-600 bg-rose-50">
+                                            <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
+                                        </button>
+                                    ` : ""}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+
+                refreshIcons();
+            }
+
+            // ==========================================
+            // CRUD PELANGGAN (TAMBAH / EDIT / HAPUS)
+            // ==========================================
+            function openFormModal(mode, id) {
+                if (mode === "edit" && !isAdmin()) {
+                    showToast("Akses ditolak! Anda tidak memiliki izin mengedit data.", "error");
+                    return;
+                }
+
+                syncAllDropdowns();
+                const form = document.getElementById("customerForm");
+                form.reset();
+
+                const titleEl = document.getElementById("formModalTitle");
+                const editModeId = document.getElementById("editModeId");
+                const idInput = document.getElementById("inputId");
+
+                if (mode === "edit" && id) {
+                    const c = customers.find(item => String(item.id) === String(id));
+                    if (!c) return;
+
+                    titleEl.textContent = `Edit Pelanggan: ${c.id}`;
+                    editModeId.value = c.id;
+                    idInput.value = c.id;
+                    document.getElementById("inputNama").value = c.nama || "";
+                    document.getElementById("inputWa").value = c.wa || "";
+                    document.getElementById("inputTglPasang").value = c.tglPasang || "";
+                    document.getElementById("inputStatus").value = c.status || "Aktif";
+                    document.getElementById("inputArea").value = c.wilayah || masters.wilayah[0] || "";
+                    document.getElementById("inputPaket").value = c.paket || masters.paket[0] || "";
+                    document.getElementById("inputAlamat").value = c.alamat || "";
+                    document.getElementById("inputModem").value = c.modem || masters.modem[0] || "";
+                    document.getElementById("inputJalur").value = c.jalur || masters.jalur[0] || "";
+                    document.getElementById("inputRedaman").value = c.redaman !== undefined ? c.redaman : "";
+                    document.getElementById("inputJarak").value = c.jarakKabel !== undefined ? c.jarakKabel : "";
+                    document.getElementById("inputKoordinat").value = c.koordinat || "";
+                    document.getElementById("inputCatatan").value = c.catatan || "";
+                    document.getElementById("inputFeeSales").value = c.feeSales || "";
+                    document.getElementById("inputKontribusi").value = c.kontribusi || "";
+                    document.getElementById("inputSecret").value = c.secret || "";
+                } else {
+                    titleEl.textContent = "Tambah Pelanggan Baru";
+                    editModeId.value = "";
+                    idInput.value = generateNextId();
+                    document.getElementById("inputTglPasang").value = new Date().toISOString().split("T")[0];
+                    document.getElementById("inputStatus").value = "Aktif";
+                }
+
+                showModal("formModal");
+            }
+
+            function saveCustomer(e) {
+                e.preventDefault();
+                const originalId = document.getElementById("editModeId").value.trim();
+
+                if (originalId && !isAdmin()) {
+                    showToast("Akses ditolak! Hanya Admin yang dapat mengedit data.", "error");
+                    return;
+                }
+
+                const newId = document.getElementById("inputId").value.trim();
+                if (!newId) {
+                    showToast("ID Pelanggan tidak boleh kosong.", "error");
+                    return;
+                }
+
+                const duplicate = customers.some(c =>
+                    String(c.id).toLowerCase() === newId.toLowerCase() &&
+                    String(c.id).toLowerCase() !== originalId.toLowerCase()
+                );
+                if (duplicate) {
+                    showToast(`ID "${newId}" sudah digunakan pelanggan lain.`, "error");
+                    return;
+                }
+
+                const jarakRaw = document.getElementById("inputJarak").value.trim();
+                const data = {
+                    id: newId,
+                    nama: document.getElementById("inputNama").value.trim(),
+                    wa: document.getElementById("inputWa").value.trim(),
+                    tglPasang: document.getElementById("inputTglPasang").value,
+                    status: document.getElementById("inputStatus").value,
+                    wilayah: document.getElementById("inputArea").value,
+                    paket: document.getElementById("inputPaket").value,
+                    alamat: document.getElementById("inputAlamat").value.trim(),
+                    modem: document.getElementById("inputModem").value,
+                    jalur: document.getElementById("inputJalur").value,
+                    redaman: parseFloat(document.getElementById("inputRedaman").value),
+                    jarakKabel: jarakRaw === "" ? "" : parseInt(jarakRaw, 10),
+                    koordinat: document.getElementById("inputKoordinat").value.trim(),
+                    catatan: document.getElementById("inputCatatan").value.trim(),
+                    feeSales: document.getElementById("inputFeeSales").value.trim(),
+                    kontribusi: document.getElementById("inputKontribusi").value.trim(),
+                    secret: document.getElementById("inputSecret").value.trim()
+                };
+
+                if (originalId) {
+                    const idx = customers.findIndex(c => String(c.id) === originalId);
+                    if (idx !== -1) customers[idx] = data;
+                    showToast(`Data ${data.nama} berhasil diperbarui!`, "success");
+                } else {
+                    customers.unshift(data);
+                    showToast(`Pelanggan ${data.nama} berhasil ditambahkan!`, "success");
+                }
+
+                saveCustomers();
+                updateKPIs();
+                renderData();
+                hideModal("formModal");
+            }
+
+            function openDeleteModal(id) {
+                if (!isAdmin()) {
+                    showToast("Akses ditolak! Hanya Admin yang dapat menghapus data.", "error");
+                    return;
+                }
+                const c = customers.find(item => String(item.id) === String(id));
+                if (!c) return;
+                deleteTargetId = c.id;
+                document.getElementById("deleteCustomerName").textContent = `${c.nama} (${c.id})`;
+                showModal("deleteModal");
+            }
+
+            function confirmDelete() {
+                if (!isAdmin() || !deleteTargetId) return;
+                customers = customers.filter(c => String(c.id) !== String(deleteTargetId));
+                saveCustomers();
+                updateKPIs();
+                renderData();
+                hideModal("deleteModal");
+                showToast("Data pelanggan berhasil dihapus.", "info");
+            }
+
+            function getCurrentLocation() {
+                if (!navigator.geolocation) {
+                    showToast("Browser tidak mendukung fitur GPS.", "error");
+                    return;
+                }
+                const btn = document.getElementById("btnLokasiSaya");
+                btn.disabled = true;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Mencari...</span>`;
+                refreshIcons();
+
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        const lat = pos.coords.latitude.toFixed(6);
+                        const lng = pos.coords.longitude.toFixed(6);
+                        document.getElementById("inputKoordinat").value = `${lat}, ${lng}`;
+                        btn.disabled = false;
+                        btn.innerHTML = `<i data-lucide="locate-fixed" class="w-4 h-4"></i><span>Ambil GPS</span>`;
+                        refreshIcons();
+                        showToast("Titik koordinat berhasil diambil!", "success");
+                    },
+                    () => {
+                        btn.disabled = false;
+                        btn.innerHTML = `<i data-lucide="locate-fixed" class="w-4 h-4"></i><span>Ambil GPS</span>`;
+                        refreshIcons();
+                        showToast("Gagal mengambil lokasi GPS. Pastikan izin lokasi aktif.", "error");
+                    },
+                    { enableHighAccuracy: true, timeout: 10000 }
+                );
+            }
+
+            // ==========================================
+            // KELOLA USER (KHUSUS ADMIN)
+            // ==========================================
+            function openUsersModal() {
+                if (!isAdmin()) {
+                    showToast("Akses ditolak!", "error");
+                    return;
+                }
+                resetUserForm();
+                renderUsersList();
+                showModal("usersModal");
+            }
+
+            function resetUserForm() {
+                const form = document.getElementById("userForm");
+                form.reset();
+                document.getElementById("editUserOriginalUsername").value = "";
+                document.getElementById("userUsername").disabled = false;
+                document.getElementById("userRole").disabled = false;
+                document.getElementById("userPassword").type = "password";
+                document.getElementById("userFormTitle").textContent = "Tambah User Baru";
+                document.getElementById("btnCancelEditUser").classList.add("hidden");
+                document.getElementById("btnSaveUser").innerHTML = `<i data-lucide="user-plus" class="w-4 h-4"></i><span>Simpan User</span>`;
+                refreshIcons();
+            }
+
+            function renderUsersList() {
+                const container = document.getElementById("usersListContainer");
+                container.innerHTML = users.map(u => {
+                    const isPrimary = u.username.toLowerCase() === "anwar" || u.isPrimary;
+                    const isSelf = currentSession && u.username.toLowerCase() === currentSession.username.toLowerCase();
+                    const roleBadge = u.role === "admin"
+                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-blue-50 text-blue-700 border border-blue-200/70">Admin</span>`
+                        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-50 text-amber-700 border border-amber-200/70">Input Saja</span>`;
+
+                    return `
+                        <div class="px-4 py-3 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-semibold text-slate-900 text-sm">${escapeHtml(u.nama)}</span>
+                                    ${roleBadge}
+                                    ${isPrimary ? `<span class="text-[10px] font-semibold text-slate-400">(Utama)</span>` : ""}
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">Username: <code class="font-mono font-semibold text-slate-700">${escapeHtml(u.username)}</code></p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" data-user-action="edit" data-username="${escapeHtml(u.username)}" title="Edit User" class="p-2 rounded-lg text-indigo-600 bg-indigo-50 hover:bg-indigo-600 hover:text-white transition-colors">
+                                    <i data-lucide="pencil" class="w-4 h-4 pointer-events-none"></i>
+                                </button>
+                                ${(!isPrimary && !isSelf) ? `
+                                    <button type="button" data-user-action="delete" data-username="${escapeHtml(u.username)}" title="Hapus User" class="p-2 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white transition-colors">
+                                        <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
+                                    </button>
+                                ` : ""}
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+                refreshIcons();
+            }
+
+            function saveUser(e) {
+                e.preventDefault();
+                if (!isAdmin()) return;
+
+                const originalUname = document.getElementById("editUserOriginalUsername").value.trim();
+                const fullName = document.getElementById("userFullName").value.trim();
+                const uname = document.getElementById("userUsername").value.trim();
+                const pwd = document.getElementById("userPassword").value;
+                const role = document.getElementById("userRole").value;
+
+                if (!fullName || !uname || !pwd) {
+                    showToast("Semua kolom user wajib diisi.", "error");
+                    return;
+                }
+
+                if (originalUname) {
+                    const idx = users.findIndex(u => u.username === originalUname);
+                    if (idx === -1) return;
+                    const duplicate = users.some((u, i) => i !== idx && u.username.toLowerCase() === uname.toLowerCase());
+                    if (duplicate) {
+                        showToast(`Username "${uname}" sudah digunakan.`, "error");
+                        return;
+                    }
+                    const isPrimary = users[idx].username.toLowerCase() === "anwar" || users[idx].isPrimary;
+                    users[idx] = {
+                        ...users[idx],
+                        nama: fullName,
+                        username: isPrimary ? users[idx].username : uname,
+                        password: pwd,
+                        role: isPrimary ? "admin" : role
+                    };
+                    if (currentSession.username.toLowerCase() === originalUname.toLowerCase()) {
+                        currentSession.nama = fullName;
+                        localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(currentSession));
+                        document.getElementById("headerUserName").textContent = fullName;
+                    }
+                    showToast(`User "${uname}" berhasil diperbarui.`, "success");
+                } else {
+                    const exists = users.some(u => u.username.toLowerCase() === uname.toLowerCase());
+                    if (exists) {
+                        showToast(`Username "${uname}" sudah terdaftar.`, "error");
+                        return;
+                    }
+                    users.push({
+                        username: uname,
+                        password: pwd,
+                        nama: fullName,
+                        role: role,
+                        isPrimary: false
+                    });
+                    showToast(`User baru "${uname}" berhasil ditambahkan.`, "success");
+                }
+
+                saveUsers();
+                resetUserForm();
+                renderUsersList();
+            }
+
+            // ==========================================
+            // KELOLA DAFTAR MASTER (KHUSUS ADMIN)
+            // ==========================================
+            function openMasterModal(tab) {
+                if (!isAdmin()) {
+                    showToast("Akses ditolak!", "error");
+                    return;
+                }
+                switchMasterTab(tab || "modem");
+                showModal("masterModal");
+            }
+
+            function switchMasterTab(tab) {
+                currentMasterTab = tab;
+                editingMasterIndex = null;
+                document.querySelectorAll(".master-tab").forEach(btn => {
+                    const isActive = btn.dataset.masterTab === tab;
+                    btn.className = isActive
+                        ? "master-tab px-3.5 py-2.5 text-sm font-semibold border-b-2 border-blue-600 text-blue-700 transition-colors whitespace-nowrap"
+                        : "master-tab px-3.5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors whitespace-nowrap";
+                });
+                const placeholders = {
+                    modem: "Tambah merk modem baru...",
+                    jalur: "Tambah jenis jalur baru...",
+                    wilayah: "Tambah nama wilayah baru...",
+                    paket: "Tambah nama paket baru..."
+                };
+                document.getElementById("newMasterItemInput").placeholder = placeholders[tab] || "Ketik item baru...";
+                renderMasterList();
+            }
+
+            function renderMasterList() {
+                const container = document.getElementById("masterListContainer");
+                const items = masters[currentMasterTab] || [];
+
+                container.innerHTML = items.map((item, idx) => {
+                    if (editingMasterIndex === idx) {
+                        return `
+                            <div class="py-2.5 flex items-center gap-2">
+                                <input type="text" id="editMasterInput" value="${escapeHtml(item)}" class="flex-1 px-3 py-1.5 text-sm border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                                <button type="button" data-master-action="save" data-idx="${idx}" class="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg">Simpan</button>
+                                <button type="button" data-master-action="cancel" data-idx="${idx}" class="px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Batal</button>
+                            </div>
+                        `;
+                    }
+                    return `
+                        <div class="py-2.5 flex items-center justify-between gap-2">
+                            <span class="text-sm font-medium text-slate-800">${escapeHtml(item)}</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" data-master-action="edit" data-idx="${idx}" title="Edit" class="p-1.5 rounded-lg text-indigo-600 bg-indigo-50 hover:bg-indigo-600 hover:text-white transition-colors">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5 pointer-events-none"></i>
+                                </button>
+                                <button type="button" data-master-action="delete" data-idx="${idx}" title="Hapus" class="p-1.5 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white transition-colors">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+                refreshIcons();
+            }
+
+            // ==========================================
+            // DETAIL PELANGGAN (VIEW, PDF, EXCEL, COPY)
+            // ==========================================
+            function openDetailModal(id) {
+                const c = customers.find(item => String(item.id) === String(id));
+                if (!c) {
+                    showToast("Data pelanggan tidak ditemukan.", "error");
+                    return;
+                }
+                currentViewingCustomer = c;
+
+                document.getElementById("detailId").textContent = c.id;
+                document.getElementById("detailNama").textContent = c.nama;
+                document.getElementById("detailStatusBadge").innerHTML = getStatusBadge(c.status);
+                document.getElementById("detailRedamanBadge").innerHTML = getRedamanBadge(c.redaman);
+                document.getElementById("detailWa").textContent = c.wa || "-";
+                document.getElementById("detailTglPasang").textContent = formatDate(c.tglPasang);
+                document.getElementById("detailArea").textContent = c.wilayah || "-";
+                document.getElementById("detailPaket").textContent = c.paket || "-";
+                document.getElementById("detailModem").textContent = c.modem || "-";
+                document.getElementById("detailJalur").textContent = c.jalur || "-";
+                document.getElementById("detailJarak").textContent = c.jarakKabel ? `${c.jarakKabel} meter` : "-";
+                document.getElementById("detailKoordinat").textContent = c.koordinat || "-";
+                document.getElementById("detailFeeSales").textContent = c.feeSales || "-";
+                document.getElementById("detailKontribusi").textContent = c.kontribusi || "-";
+                document.getElementById("detailSecret").textContent = c.secret || "-";
+                document.getElementById("detailAlamat").textContent = c.alamat || "-";
+                document.getElementById("detailCatatan").textContent = c.catatan || "Tidak ada catatan teknis.";
+
+                document.getElementById("detailWaBtn").href = `https://wa.me/${formatWaNumber(c.wa)}`;
+                const mapsBtn = document.getElementById("detailMapsBtn");
+                const mapsUrl = getMapsUrl(c.koordinat);
+                if (mapsUrl) {
+                    mapsBtn.href = mapsUrl;
+                    mapsBtn.classList.remove("hidden");
+                } else {
+                    mapsBtn.classList.add("hidden");
+                }
+
+                const editBtn = document.getElementById("detailEditBtn");
+                if (isAdmin()) editBtn.classList.remove("hidden");
+                else editBtn.classList.add("hidden");
+
+                const fb = document.getElementById("copyFallbackBox");
+                if (fb) fb.classList.add("hidden");
+
+                showModal("detailModal");
+            }
+
+            function getCustomerDetailRows(c) {
+                const mapsUrl = getMapsUrl(c.koordinat);
+                const catRedaman = getRedamanCategory(c.redaman);
+                const labelRedaman = catRedaman === "tinggi"
+                    ? "Tinggi"
+                    : (catRedaman === "waspada" ? "Waspada" : "Normal");
+
+                return [
+                    ["ID Pelanggan", c.id || "-"],
+                    ["Nama Lengkap", c.nama || "-"],
+                    ["No. WhatsApp", c.wa || "-"],
+                    ["Wilayah", c.wilayah || "-"],
+                    ["Alamat / Patokan", c.alamat || "-"],
+                    ["Paket", c.paket || "-"],
+                    ["Tanggal Pasang", formatDate(c.tglPasang)],
+                    ["Status", c.status || "-"],
+                    ["Redaman (dBm)", isNaN(parseFloat(c.redaman)) ? "-" : `${parseFloat(c.redaman).toFixed(1)} dBm (${labelRedaman})`],
+                    ["Modem", c.modem || "-"],
+                    ["Jalur", c.jalur || "-"],
+                    ["Jarak Kabel", c.jarakKabel ? `${c.jarakKabel} meter` : "-"],
+                    ["Titik Koordinat", c.koordinat || "-"],
+                    ["Link Google Maps", mapsUrl || "-"],
+                    ["Fee Sales", c.feeSales || "-"],
+                    ["Kontribusi", c.kontribusi || "-"],
+                    ["Secret (PPPoE)", c.secret || "-"],
+                    ["Catatan Teknis", c.catatan || "-"]
+                ];
+            }
+
+            function printCurrentCustomerPDF() {
+                const c = currentViewingCustomer;
+                if (!c) return;
+
+                if (!window.jspdf || !window.jspdf.jsPDF) {
+                    showToast("Library PDF gagal dimuat. Periksa koneksi internet Anda.", "error");
+                    return;
+                }
+
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF({
+                        orientation: "portrait",
+                        unit: "mm",
+                        format: "a4"
+                    });
+
+                    const tglCetak = new Date().toLocaleDateString("id-ID", {
+                        day: "2-digit",
+                        month: "long",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit"
+                    });
+
+                    // Kop Header PDF
+                    doc.setFillColor(37, 99, 235);
+                    doc.rect(0, 0, 210, 28, "F");
+
+                    doc.setTextColor(255, 255, 255);
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(16);
+                    doc.text("PURNAMA NET", 14, 12);
+
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(10);
+                    doc.text("Database Pelanggan WiFi & Teknis Fiber Optik", 14, 18.5);
+
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(12);
+                    doc.text(String(c.id || "-"), 196, 12, { align: "right" });
+
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(8.5);
+                    doc.text(`Dicetak: ${tglCetak}`, 196, 18.5, { align: "right" });
+
+                    // Judul Dokumen
+                    doc.setTextColor(15, 23, 42);
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(13);
+                    doc.text(`Profil Pelanggan: ${c.nama || "-"}`, 14, 39);
+
+                    const tableRows = getCustomerDetailRows(c);
+
+                    if (typeof doc.autoTable === "function") {
+                        doc.autoTable({
+                            startY: 44,
+                            head: [["Data Pelanggan", "Keterangan"]],
+                            body: tableRows,
+                            theme: "grid",
+                            headStyles: {
+                                fillColor: [30, 41, 59],
+                                textColor: [255, 255, 255],
+                                fontStyle: "bold",
+                                fontSize: 10
+                            },
+                            bodyStyles: {
+                                textColor: [15, 23, 42],
+                                fontSize: 9.5,
+                                cellPadding: 3.5
+                            },
+                            columnStyles: {
+                                0: { cellWidth: 55, fontStyle: "bold", fillColor: [248, 250, 252], textColor: [71, 85, 105] },
+                                1: { cellWidth: 127 }
+                            },
+                            margin: { left: 14, right: 14 }
+                        });
+                    } else {
+                        let y = 50;
+                        doc.setFontSize(9.5);
+                        tableRows.forEach(([label, val]) => {
+                            doc.setFont("helvetica", "bold");
+                            doc.text(label, 14, y);
+                            doc.setFont("helvetica", "normal");
+                            doc.text(String(val).replace(/\n/g, " "), 70, y);
+                            y += 7;
+                        });
+                    }
+
+                    const pageHeight = doc.internal.pageSize.getHeight();
+                    doc.setFontSize(8.5);
+                    doc.setTextColor(148, 163, 184);
+                    doc.text("Dokumen ini digenerate otomatis dari Sistem Database Pelanggan WiFi Purnama Net.", 105, pageHeight - 10, { align: "center" });
+
+                    const safeName = String(c.nama || "Pelanggan").replace(/[^a-zA-Z0-9]/g, "_");
+                    doc.save(`Pelanggan_${c.id}_${safeName}.pdf`);
+                    showToast(`File PDF ${c.id} berhasil diunduh!`, "success");
+                } catch (err) {
+                    console.error("Gagal membuat PDF:", err);
+                    showToast("Terjadi kesalahan saat membuat PDF.", "error");
+                }
+            }
+
+            function exportCurrentCustomerExcel() {
+                const c = currentViewingCustomer;
+                if (!c) return;
+
+                const safeName = String(c.nama || "Pelanggan").replace(/[^a-zA-Z0-9]/g, "_");
+                const rows = getCustomerDetailRows(c);
+
+                // 1. SheetJS (.xlsx)
+                if (typeof window.XLSX !== "undefined" && window.XLSX.utils) {
+                    try {
+                        const aoa = [["Field", "Nilai"], ...rows];
+                        const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+                        ws["!cols"] = [{ wch: 24 }, { wch: 48 }];
+                        const wb = window.XLSX.utils.book_new();
+                        window.XLSX.utils.book_append_sheet(wb, ws, "Detail Pelanggan");
+                        window.XLSX.writeFile(wb, `Pelanggan_${c.id}_${safeName}.xlsx`);
+                        showToast(`File Excel ${c.id} (.xlsx) berhasil diunduh!`, "success");
+                        return;
+                    } catch (err) {
+                        console.warn("XLSX export gagal, mencoba fallback .xls:", err);
+                    }
+                }
+
+                // 2. Fallback HTML-table (.xls)
+                try {
+                    const trs = rows.map(([k, v]) => `
+                        <tr>
+                            <th style="text-align:left;background:#f1f5f9;border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(k)}</th>
+                            <td style="border:1px solid #cbd5e1;padding:6px 10px;">${escapeHtml(v)}</td>
+                        </tr>
+                    `).join("");
+
+                    const htmlTable = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Pelanggan ${escapeHtml(c.id)}</title></head><body><h3>PURNAMA NET - Data Pelanggan (${escapeHtml(c.id)})</h3><table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:12px;"><thead><tr><th style="background:#1e293b;color:#fff;border:1px solid #cbd5e1;padding:8px 10px;text-align:left;">Field</th><th style="background:#1e293b;color:#fff;border:1px solid #cbd5e1;padding:8px 10px;text-align:left;">Nilai</th></tr></thead><tbody>${trs}</tbody></table></body></html>`;
+
+                    const blob = new Blob(["\uFEFF" + htmlTable], { type: "application/vnd.ms-excel;charset=utf-8;" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `Pelanggan_${c.id}_${safeName}.xls`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    showToast(`File Excel ${c.id} (.xls) berhasil diunduh!`, "success");
+                } catch (err) {
+                    console.error("Fallback Excel gagal:", err);
+                    showToast("Gagal membuat file Excel.", "error");
+                }
+            }
+
+            async function copyCurrentCustomerText() {
+                const c = currentViewingCustomer;
+                if (!c) return;
+
+                const mapsUrl = getMapsUrl(c.koordinat);
+                const catRedaman = getRedamanCategory(c.redaman);
+                const labelRedaman = catRedaman === "tinggi"
+                    ? "Tinggi"
+                    : (catRedaman === "waspada" ? "Waspada" : "Normal");
+                const redamanStr = isNaN(parseFloat(c.redaman))
+                    ? "-"
+                    : `${parseFloat(c.redaman).toFixed(1)} dBm (${labelRedaman})`;
+
+                const lines = [
+                    "*DATA PELANGGAN PURNAMA NET*",
+                    "────────────────────",
+                    `• ID Pelanggan: ${c.id || "-"}`,
+                    `• Nama: ${c.nama || "-"}`,
+                    `• No. WA: ${c.wa || "-"}`,
+                    `• Wilayah: ${c.wilayah || "-"}`,
+                    `• Alamat: ${c.alamat || "-"}`,
+                    `• Paket: ${c.paket || "-"}`,
+                    `• Tgl Pasang: ${formatDate(c.tglPasang)}`,
+                    `• Status: ${c.status || "-"}`,
+                    `• Redaman: ${redamanStr}`,
+                    `• Modem: ${c.modem || "-"}`,
+                    `• Jalur: ${c.jalur || "-"}`,
+                    `• Jarak Kabel: ${c.jarakKabel ? `${c.jarakKabel} meter` : "-"}`,
+                    `• Koordinat: ${c.koordinat || "-"}`
+                ];
+
+                if (mapsUrl) lines.push(`• Google Maps: ${mapsUrl}`);
+
+                lines.push(
+                    `• Fee Sales: ${c.feeSales || "-"}`,
+                    `• Kontribusi: ${c.kontribusi || "-"}`,
+                    `• Secret (PPPoE): ${c.secret || "-"}`,
+                    `• Catatan Teknis: ${c.catatan || "-"}`
+                );
+
+                const text = lines.join("\n");
+
+                // 1. Clipboard API modern
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                    try {
+                        await navigator.clipboard.writeText(text);
+                        showToast(`Data ${c.nama} berhasil disalin!`, "success");
+                        return;
+                    } catch (err) {
+                        console.warn("navigator.clipboard ditolak:", err);
+                    }
+                }
+
+                // 2. Fallback textarea + execCommand('copy')
+                try {
+                    const modal = document.getElementById("detailModal");
+                    const ta = document.createElement("textarea");
+                    ta.value = text;
+                    ta.setAttribute("readonly", "");
+                    ta.style.position = "fixed";
+                    ta.style.top = "0";
+                    ta.style.left = "-9999px";
+                    (modal || document.body).appendChild(ta);
+                    ta.focus();
+                    ta.select();
+                    const ok = document.execCommand("copy");
+                    ta.remove();
+                    if (ok) {
+                        showToast(`Data ${c.nama} berhasil disalin!`, "success");
+                        return;
+                    }
+                } catch (err) {
+                    console.warn("execCommand('copy') gagal:", err);
+                }
+
+                // 3. Fallback inline selectable textarea
+                const fbBox = document.getElementById("copyFallbackBox");
+                const fbTa = document.getElementById("copyFallbackTextarea");
+                if (fbBox && fbTa) {
+                    fbTa.value = text;
+                    fbBox.classList.remove("hidden");
+                    fbTa.focus();
+                    fbTa.select();
+                    showToast("Tekan Ctrl+C / Salin manual pada kotak teks.", "info");
+                }
+            }
+
+            // ==========================================
+            // EKSPOR SEMUA KE CSV (ADMIN ONLY)
+            // ==========================================
+            function exportToCSV() {
+                if (!isAdmin()) {
+                    showToast("Akses ditolak!", "error");
+                    return;
+                }
+                if (customers.length === 0) {
+                    showToast("Tidak ada data untuk diekspor.", "error");
+                    return;
+                }
+
+                const headers = [
+                    "ID Pelanggan", "Nama Lengkap", "No. WhatsApp", "Wilayah",
+                    "Alamat / Patokan", "Paket", "Tanggal Pasang", "Status",
+                    "Redaman (dBm)", "Modem", "Jalur", "Jarak Kabel (m)",
+                    "Titik Koordinat", "Fee Sales", "Kontribusi", "Secret (PPPoE)", "Catatan Teknis"
+                ];
+
+                const rows = customers.map(c => [
+                    c.id,
+                    `"${String(c.nama || "").replace(/"/g, '""')}"`,
+                    `'${c.wa || ""}`,
+                    c.wilayah || "",
+                    `"${String(c.alamat || "").replace(/"/g, '""')}"`,
+                    c.paket || "",
+                    c.tglPasang || "",
+                    c.status || "",
+                    c.redaman,
+                    c.modem || "",
+                    c.jalur || "",
+                    c.jarakKabel || "",
+                    `"${String(c.koordinat || "").replace(/"/g, '""')}"`,
+                    `"${String(c.feeSales || "").replace(/"/g, '""')}"`,
+                    `"${String(c.kontribusi || "").replace(/"/g, '""')}"`,
+                    `"${String(c.secret || "").replace(/"/g, '""')}"`,
+                    `"${String(c.catatan || "").replace(/"/g, '""')}"`
+                ]);
+
+                const csv = "data:text/csv;charset=utf-8,\uFEFF"
+                    + headers.join(",") + "\n"
+                    + rows.map(r => r.join(",")).join("\n");
+
+                const a = document.createElement("a");
+                a.href = encodeURI(csv);
+                a.download = `Database_Pelanggan_PurnamaNet_${new Date().toISOString().split("T")[0]}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast("File CSV berhasil diunduh!", "success");
+            }
+
+            // ==========================================
+            // EVENT LISTENERS
+            // ==========================================
+            function bindEvents() {
+                document.getElementById("loginForm").addEventListener("submit", handleLogin);
+                document.getElementById("btnLogoutMobile").addEventListener("click", handleLogout);
+                document.getElementById("btnLogoutDesktop").addEventListener("click", handleLogout);
+
+                // Global delegation untuk toggle password, tutup modal, dan link + Kelola
+                document.addEventListener("click", (e) => {
+                    const toggleBtn = e.target.closest("[data-toggle-pwd]");
+                    if (toggleBtn) {
+                        const input = document.getElementById(toggleBtn.dataset.togglePwd);
+                        if (!input) return;
+                        const isPwd = input.type === "password";
+                        input.type = isPwd ? "text" : "password";
+                        toggleBtn.innerHTML = `<i data-lucide="${isPwd ? "eye-off" : "eye"}" class="w-4 h-4 pointer-events-none"></i>`;
+                        refreshIcons();
+                        return;
+                    }
+
+                    const closeBtn = e.target.closest("[data-close-modal]");
+                    if (closeBtn) {
+                        hideModal(closeBtn.dataset.closeModal);
+                        return;
+                    }
+
+                    const masterLink = e.target.closest("[data-open-master]");
+                    if (masterLink) {
+                        openMasterModal(masterLink.dataset.openMaster);
+                    }
+                });
+
+                // Header Buttons
+                document.getElementById("btnKelolaUser").addEventListener("click", openUsersModal);
+                document.getElementById("btnKelolaDaftar").addEventListener("click", () => openMasterModal("modem"));
+                document.getElementById("btnExportCsv").addEventListener("click", exportToCSV);
+                document.getElementById("btnAddCustomer").addEventListener("click", () => openFormModal("add"));
+
+                // Search & Filters
+                document.getElementById("searchInput").addEventListener("input", renderData);
+                ["filterArea", "filterStatus", "filterRedaman", "filterModem", "filterJalur"].forEach(id => {
+                    document.getElementById(id).addEventListener("change", renderData);
+                });
+                document.getElementById("btnResetFilters").addEventListener("click", () => {
+                    document.getElementById("searchInput").value = "";
+                    document.getElementById("filterArea").value = "";
+                    document.getElementById("filterStatus").value = "";
+                    document.getElementById("filterRedaman").value = "";
+                    document.getElementById("filterModem").value = "";
+                    document.getElementById("filterJalur").value = "";
+                    renderData();
+                    showToast("Filter berhasil direset.", "info");
+                });
+
+                // Event Delegation Tabel & Kartu
+                document.getElementById("customerListSection").addEventListener("click", (e) => {
+                    const btn = e.target.closest("[data-action]");
+                    if (!btn) return;
+                    const action = btn.dataset.action;
+                    const id = btn.dataset.id;
+                    if (!id) return;
+
+                    if (action === "view") openDetailModal(id);
+                    else if (action === "edit") openFormModal("edit", id);
+                    else if (action === "delete") openDeleteModal(id);
+                });
+
+                // Form Pelanggan & GPS
+                document.getElementById("customerForm").addEventListener("submit", saveCustomer);
+                document.getElementById("btnLokasiSaya").addEventListener("click", getCurrentLocation);
+
+                // Modal Detail Actions
+                document.getElementById("btnPrintPdf").addEventListener("click", printCurrentCustomerPDF);
+                document.getElementById("btnPrintExcel").addEventListener("click", exportCurrentCustomerExcel);
+                document.getElementById("btnCopyText").addEventListener("click", copyCurrentCustomerText);
+                document.getElementById("btnCloseCopyFallback").addEventListener("click", () => {
+                    document.getElementById("copyFallbackBox").classList.add("hidden");
+                });
+                document.getElementById("detailEditBtn").addEventListener("click", () => {
+                    if (!currentViewingCustomer) return;
+                    const id = currentViewingCustomer.id;
+                    hideModal("detailModal");
+                    openFormModal("edit", id);
+                });
+
+                // Delete Confirm
+                document.getElementById("btnConfirmDelete").addEventListener("click", confirmDelete);
+
+                // Users Modal
+                document.getElementById("userForm").addEventListener("submit", saveUser);
+                document.getElementById("btnCancelEditUser").addEventListener("click", resetUserForm);
+                document.getElementById("usersListContainer").addEventListener("click", (e) => {
+                    const btn = e.target.closest("[data-user-action]");
+                    if (!btn) return;
+                    const act = btn.dataset.userAction;
+                    const uname = btn.dataset.username;
+                    if (act === "edit") {
+                        const u = users.find(item => item.username === uname);
+                        if (!u) return;
+                        document.getElementById("editUserOriginalUsername").value = u.username;
+                        document.getElementById("userFullName").value = u.nama;
+                        document.getElementById("userUsername").value = u.username;
+                        document.getElementById("userPassword").value = u.password;
+                        document.getElementById("userRole").value = u.role;
+                        const isPrimary = u.username.toLowerCase() === "anwar" || u.isPrimary;
+                        document.getElementById("userUsername").disabled = isPrimary;
+                        document.getElementById("userRole").disabled = isPrimary;
+                        document.getElementById("userFormTitle").textContent = `Edit User: ${u.username}`;
+                        document.getElementById("btnCancelEditUser").classList.remove("hidden");
+                        document.getElementById("btnSaveUser").innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>Simpan Perubahan</span>`;
+                        refreshIcons();
+                    } else if (act === "delete") {
+                        if (uname.toLowerCase() === "anwar" || uname.toLowerCase() === currentSession.username.toLowerCase()) {
+                            showToast("Akun utama tidak dapat dihapus.", "error");
+                            return;
+                        }
+                        users = users.filter(u => u.username !== uname);
+                        saveUsers();
+                        renderUsersList();
+                        showToast(`User "${uname}" dihapus.`, "info");
+                    }
+                });
+
+                // Master Data Modal
+                document.getElementById("masterTabsBar").addEventListener("click", (e) => {
+                    const tabBtn = e.target.closest("[data-master-tab]");
+                    if (tabBtn) switchMasterTab(tabBtn.dataset.masterTab);
+                });
+
+                document.getElementById("masterAddForm").addEventListener("submit", (e) => {
+                    e.preventDefault();
+                    if (!isAdmin()) return;
+                    const inp = document.getElementById("newMasterItemInput");
+                    const val = inp.value.trim();
+                    if (!val) return;
+                    if (masters[currentMasterTab].some(i => i.toLowerCase() === val.toLowerCase())) {
+                        showToast(`"${val}" sudah ada.`, "error");
+                        return;
+                    }
+                    masters[currentMasterTab].push(val);
+                    saveMasters();
+                    syncAllDropdowns();
+                    inp.value = "";
+                    renderMasterList();
+                    showToast(`"${val}" ditambahkan.`, "success");
+                });
+
+                document.getElementById("masterListContainer").addEventListener("click", (e) => {
+                    const btn = e.target.closest("[data-master-action]");
+                    if (!btn) return;
+                    const act = btn.dataset.masterAction;
+                    const idx = parseInt(btn.dataset.idx, 10);
+
+                    if (act === "edit") {
+                        editingMasterIndex = idx;
+                        renderMasterList();
+                    } else if (act === "cancel") {
+                        editingMasterIndex = null;
+                        renderMasterList();
+                    } else if (act === "save") {
+                        const inp = document.getElementById("editMasterInput");
+                        const newVal = inp ? inp.value.trim() : "";
+                        if (!newVal) {
+                            showToast("Nama item tidak boleh kosong.", "error");
+                            return;
+                        }
+                        const oldVal = masters[currentMasterTab][idx];
+                        masters[currentMasterTab][idx] = newVal;
+                        customers.forEach(c => {
+                            if (c[currentMasterTab] === oldVal) c[currentMasterTab] = newVal;
+                        });
+                        saveMasters();
+                        saveCustomers();
+                        syncAllDropdowns();
+                        editingMasterIndex = null;
+                        renderMasterList();
+                        renderData();
+                        showToast(`"${oldVal}" diubah menjadi "${newVal}".`, "success");
+                    } else if (act === "delete") {
+                        if (masters[currentMasterTab].length <= 1) {
+                            showToast("Minimal harus menyisakan 1 item.", "error");
+                            return;
+                        }
+                        const removed = masters[currentMasterTab][idx];
+                        masters[currentMasterTab].splice(idx, 1);
+                        saveMasters();
+                        syncAllDropdowns();
+                        renderMasterList();
+                        showToast(`"${removed}" dihapus.`, "info");
+                    }
+                });
+            }
+
+            // Inisialisasi Aplikasi
+            document.addEventListener("DOMContentLoaded", () => {
+                loadUsers();
+                loadMasters();
+                loadCustomers();
+                bindEvents();
+                checkSession();
+                refreshIcons();
+            });
+        })();
+    </script>
+</body>
+</html>
