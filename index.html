@@ -185,6 +185,10 @@
                             <span class="hidden sm:inline">Kelola Daftar</span>
                         </button>
 
+                        <button type="button" id="btnLaporan" class="admin-only inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl">
+                            <i data-lucide="file-text" class="w-4 h-4"></i><span>Laporan</span>
+                        </button>
+
                         <button type="button" id="btnExportCsv" class="admin-only inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 hover:text-blue-600 transition-colors shadow-sm">
                             <i data-lucide="download" class="w-4 h-4"></i>
                             <span class="hidden md:inline">Ekspor CSV</span>
@@ -617,11 +621,12 @@
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-xs font-bold text-indigo-800 flex items-center gap-1.5">
                             <i data-lucide="info" class="w-3.5 h-3.5"></i>
-                            Tekan Ctrl+C / Salin manual:
+                            Teks data pelanggan:
                         </p>
                         <button type="button" id="btnCloseCopyFallback" class="text-[11px] font-semibold text-indigo-600 hover:underline">Tutup</button>
                     </div>
                     <textarea id="copyFallbackTextarea" rows="7" readonly class="w-full p-2.5 text-xs font-mono bg-white border border-indigo-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400/40"></textarea>
+                    <button type="button" id="btnShareText" class="w-full px-3 py-3 text-sm font-semibold text-white bg-indigo-600 rounded-xl">Bagikan / Salin</button>
                 </div>
             </div>
 
@@ -796,6 +801,26 @@
     </div>
 
     <!-- Toast Notification Container -->
+    <div id="reportModal" class="hidden fixed inset-0 z-50 items-center justify-center p-3 bg-slate-900/50">
+        <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="font-bold text-lg text-slate-900">Laporan Pelanggan</h3>
+                <button type="button" data-close-modal="reportModal" class="px-3 py-1 text-sm border border-slate-300 rounded-lg">Tutup</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3"><label class="text-xs font-semibold text-slate-600">Dari tanggal pasang<input type="date" id="lap_dari" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></label><label class="text-xs font-semibold text-slate-600">Sampai tanggal<input type="date" id="lap_sampai" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></label><label class="text-xs font-semibold text-slate-600">Wilayah<select id="lap_wilayah" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></select></label><label class="text-xs font-semibold text-slate-600">Paket<select id="lap_paket" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></select></label><label class="text-xs font-semibold text-slate-600">Status<select id="lap_status" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></select></label><label class="text-xs font-semibold text-slate-600">Modem<select id="lap_modem" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></select></label><label class="text-xs font-semibold text-slate-600">Jalur<select id="lap_jalur" class="w-full mt-1 px-3 py-2.5 text-base bg-white border border-slate-300 rounded-xl"></select></label></div>
+                <p id="lapJumlah" class="text-sm font-bold text-slate-800"></p>
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-xs whitespace-nowrap"><thead class="bg-slate-100 text-left"><tr id="lapHead"></tr></thead><tbody id="lapBody"></tbody></table>
+                </div>
+            </div>
+            <div class="p-4 border-t border-slate-200 grid grid-cols-2 gap-3">
+                <button type="button" id="lapPdf" class="py-3 rounded-xl text-sm font-semibold text-white bg-rose-600">Cetak PDF</button>
+                <button type="button" id="lapExcel" class="py-3 rounded-xl text-sm font-semibold text-white bg-emerald-600">Cetak Excel</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toastContainer" class="fixed bottom-5 right-5 z-[110] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- ========================================== -->
@@ -1904,6 +1929,12 @@ function showLoginScreen() {
                     }
                 };
 
+                // Kotak teks selalu ditampilkan sebagai cadangan
+                const box = document.getElementById("copyFallbackBox");
+                document.getElementById("copyFallbackTextarea").value = text;
+                box.classList.remove("hidden");
+                setTimeout(() => box.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+
                 // 1. Salin langsung saat tombol diketuk
                 const ta = document.createElement("textarea");
                 ta.value = text;
@@ -1924,12 +1955,8 @@ function showLoginScreen() {
                     return berhasil();
                 } catch (e) {}
 
-                // 3. Kotak salin manual
-                const fbTa = document.getElementById("copyFallbackTextarea");
-                fbTa.value = text;
-                document.getElementById("copyFallbackBox").classList.remove("hidden");
-                fbTa.scrollIntoView({ behavior: "smooth", block: "center" });
-                showToast("Tekan lama kotak teks, pilih semua, lalu salin.", "info");
+                // 3. Gagal otomatis: pakai tombol Bagikan atau salin manual
+                showToast("Tekan tombol Bagikan / Salin di bawah kotak teks.", "info");
             }
 
             // ==========================================
@@ -1988,6 +2015,72 @@ function showLoginScreen() {
             // ==========================================
             // EVENT LISTENERS
             // ==========================================
+            // ==========================================
+            // LAPORAN (KHUSUS ADMIN)
+            // ==========================================
+            const LAP_KATEGORI = ["wilayah", "paket", "status", "modem", "jalur"];
+            const LAP_KOLOM = [["id", "ID"], ["nama", "Nama"], ["wa", "No. WA"], ["wilayah", "Wilayah"], ["alamat", "Alamat"], ["paket", "Paket"], ["tglPasang", "Tgl Pasang"], ["status", "Status"], ["modem", "Modem"], ["jalur", "Jalur"]];
+            const LAP_EXTRA = [["redaman", "Redaman (dBm)"], ["jarakKabel", "Jarak Kabel (m)"], ["koordinat", "Koordinat"], ["catatan", "Catatan"], ["feeSales", "Fee Sales"], ["kontribusi", "Kontribusi"], ["secret", "Secret"]];
+            const lapEl = (id) => document.getElementById("lap_" + id);
+            const lapSel = (c, k) => k === "tglPasang" ? formatDate(c[k]) : String(c[k] ?? "");
+
+            function dataLaporan() {
+                const dari = lapEl("dari").value, sampai = lapEl("sampai").value;
+                return customers.filter(c => {
+                    const tgl = String(c.tglPasang || "");
+                    if ((dari && (!tgl || tgl < dari)) || (sampai && (!tgl || tgl > sampai))) return false;
+                    return LAP_KATEGORI.every(k => !lapEl(k).value || String(c[k]) === lapEl(k).value);
+                }).sort((a, b) => String(a.tglPasang).localeCompare(String(b.tglPasang)));
+            }
+
+            function judulLaporan() {
+                const dari = lapEl("dari").value, sampai = lapEl("sampai").value;
+                const periode = dari || sampai ? `${dari ? formatDate(dari) : "awal"} s/d ${sampai ? formatDate(sampai) : "sekarang"}` : "Semua tanggal";
+                const filter = LAP_KATEGORI.filter(k => lapEl(k).value).map(k => lapEl(k).value);
+                return `Periode: ${periode}${filter.length ? " | " + filter.join(", ") : ""}`;
+            }
+
+            function renderLaporan() {
+                const rows = dataLaporan();
+                document.getElementById("lapJumlah").textContent = `${rows.length} pelanggan`;
+                document.getElementById("lapHead").innerHTML = LAP_KOLOM.map(k => `<th class="px-3 py-2">${k[1]}</th>`).join("");
+                document.getElementById("lapBody").innerHTML = rows.map(c => `<tr class="border-t border-slate-100">${LAP_KOLOM.map(k => `<td class="px-3 py-2">${escapeHtml(lapSel(c, k[0]))}</td>`).join("")}</tr>`).join("");
+            }
+
+            async function openLaporan() {
+                if (!isAdmin() || !await api("data")) return;
+                LAP_KATEGORI.forEach(k => {
+                    const opsi = [...new Set(customers.map(c => String(c[k] || "")).filter(Boolean))].sort();
+                    lapEl(k).innerHTML = `<option value="">Semua</option>` + opsi.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+                });
+                lapEl("dari").value = "";
+                lapEl("sampai").value = "";
+                renderLaporan();
+                showModal("reportModal");
+            }
+
+            function cetakLaporan(jenis) {
+                const rows = dataLaporan();
+                if (!rows.length) return showToast("Tidak ada data pada filter ini.", "error");
+                const nama = `Laporan_Pelanggan_${new Date().toLocaleDateString("sv-SE")}`;
+                if (jenis === "pdf") {
+                    const doc = new window.jspdf.jsPDF({ orientation: "landscape" });
+                    doc.setFontSize(14);
+                    doc.text("Laporan Pelanggan Purnama Net", 14, 14);
+                    doc.setFontSize(9);
+                    doc.text(`${judulLaporan()} | Total: ${rows.length} pelanggan`, 14, 20);
+                    doc.autoTable({ startY: 25, head: [LAP_KOLOM.map(k => k[1])], body: rows.map(c => LAP_KOLOM.map(k => lapSel(c, k[0]))), styles: { fontSize: 7 } });
+                    doc.save(nama + ".pdf");
+                } else {
+                    const kolom = [...LAP_KOLOM, ...LAP_EXTRA];
+                    const ws = XLSX.utils.aoa_to_sheet([["Laporan Pelanggan Purnama Net"], [judulLaporan()], [], kolom.map(k => k[1]), ...rows.map(c => kolom.map(k => lapSel(c, k[0])))]);
+                    ws["!cols"] = kolom.map(() => ({ wch: 18 }));
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, "Laporan");
+                    XLSX.writeFile(wb, nama + ".xlsx");
+                }
+            }
+
             function bindEvents() {
                 document.getElementById("loginForm").addEventListener("submit", handleLogin);
                 document.getElementById("btnLogoutMobile").addEventListener("click", handleLogout);
@@ -2023,6 +2116,11 @@ function showLoginScreen() {
                 document.getElementById("btnKelolaDaftar").addEventListener("click", () => openMasterModal("modem"));
                 document.getElementById("btnExportCsv").addEventListener("click", exportToCSV);
                 document.getElementById("btnAddCustomer").addEventListener("click", () => openFormModal("add"));
+
+                document.getElementById("btnLaporan").addEventListener("click", openLaporan);
+                document.getElementById("reportModal").addEventListener("change", renderLaporan);
+                document.getElementById("lapPdf").addEventListener("click", () => cetakLaporan("pdf"));
+                document.getElementById("lapExcel").addEventListener("click", () => cetakLaporan("excel"));
 
                 // Search & Filters
                 document.getElementById("searchInput").addEventListener("input", renderData);
@@ -2061,6 +2159,16 @@ function showLoginScreen() {
                 document.getElementById("btnPrintPdf").addEventListener("click", printCurrentCustomerPDF);
                 document.getElementById("btnPrintExcel").addEventListener("click", exportCurrentCustomerExcel);
                 document.getElementById("btnCopyText").addEventListener("click", copyCurrentCustomerText);
+                document.getElementById("btnShareText").addEventListener("click", async () => {
+                    const ta = document.getElementById("copyFallbackTextarea");
+                    if (navigator.share) {
+                        try { await navigator.share({ text: ta.value }); } catch (e) {}
+                    } else {
+                        ta.select();
+                        document.execCommand("copy");
+                        showToast("Teks disalin.", "success");
+                    }
+                });
                 document.getElementById("btnCloseCopyFallback").addEventListener("click", () => {
                     document.getElementById("copyFallbackBox").classList.add("hidden");
                 });
