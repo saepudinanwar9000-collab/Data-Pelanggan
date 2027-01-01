@@ -128,7 +128,7 @@
 
                 <div class="mt-6 pt-5 border-t border-white/10 text-center">
                     <p class="text-[11px] text-slate-400">
-                        Wifi Purnama Network &bull; Data tersimpan aman di browser Anda
+                        Wifi Purnama Network &bull; Data tersimpan di Google Spreadsheet
                     </p>
                 </div>
             </div>
@@ -811,16 +811,8 @@
             const STORAGE_CUSTOMERS_KEY = "purnama_net_customers_v3";
             const STORAGE_MASTERS_KEY = "purnama_net_masters_v3";
 
-            // Default Admin Utama
-            const DEFAULT_USERS = [
-                {
-                    username: "Anwar",
-                    password: "Lbpd220799@",
-                    nama: "Anwar",
-                    role: "admin",
-                    isPrimary: true
-                }
-            ];
+            // URL Web App Google Apps Script (berakhiran /exec)
+            const API_URL = "https://script.google.com/macros/s/AKfycbwXNTvBNV3d9lHENscVfT1oYjDbSlmr5L4fYxwxbZ4iUEXadP_7qVm39SM42p8rzWVjow/exec";
 
             // Default Daftar Master
             const DEFAULT_MASTERS = {
@@ -833,105 +825,6 @@
                 modem: ["Huawei", "GM", "ZTE"],
                 jalur: ["GPON", "EPON"]
             };
-
-            // 5 Data Sampel Realistis
-            const DEFAULT_CUSTOMERS = [
-                {
-                    id: "PN-001",
-                    nama: "Ahmad Hidayat",
-                    wa: "081234567890",
-                    wilayah: "Lebak Anyar",
-                    alamat: "RT 02/01 Depan Mushola Al-Ikhlas",
-                    paket: "20 Mbps",
-                    tglPasang: "2026-08-12",
-                    status: "Aktif",
-                    redaman: -18.4,
-                    modem: "Huawei",
-                    jalur: "GPON",
-                    jarakKabel: 85,
-                    koordinat: "-6.5569, 107.4420",
-                    catatan: "ODP-LA01 / Port 2 / SN: HWTC8821A",
-                    feeSales: "50000 - Dani",
-                    kontribusi: "Tim Pemasangan A",
-                    secret: "ahmad_la01"
-                },
-                {
-                    id: "PN-002",
-                    nama: "Siti Nurhaliza",
-                    wa: "085712345678",
-                    wilayah: "Perum LC",
-                    alamat: "Blok C No. 14",
-                    paket: "30 Mbps",
-                    tglPasang: "2026-09-05",
-                    status: "Aktif",
-                    redaman: -21.6,
-                    modem: "ZTE",
-                    jalur: "GPON",
-                    jarakKabel: 140,
-                    koordinat: "-6.5482, 107.4511",
-                    catatan: "ODP-PLC03 / Port 5 / ZTE F670L",
-                    feeSales: "50000",
-                    kontribusi: "Mandiri",
-                    secret: "siti_plc14"
-                },
-                {
-                    id: "PN-003",
-                    nama: "Deden Kurniawan",
-                    wa: "082198765432",
-                    wilayah: "Kertajaya",
-                    alamat: "Jl. Raya Kertajaya RT 05/02",
-                    paket: "50 Mbps",
-                    tglPasang: "2026-10-01",
-                    status: "Aktif",
-                    redaman: -23.8,
-                    modem: "GM",
-                    jalur: "EPON",
-                    jarakKabel: 210,
-                    koordinat: "-6.5615, 107.4395",
-                    catatan: "ODP-KTJ02 / Port 1 / Patchcord hijau",
-                    feeSales: "75000 - Raka",
-                    kontribusi: "Promo Referral",
-                    secret: "deden_ktj02"
-                },
-                {
-                    id: "PN-004",
-                    nama: "Rina Marlina",
-                    wa: "087811223344",
-                    wilayah: "Bongas",
-                    alamat: "RT 01/04 Samping Warung Bu Eni",
-                    paket: "10 Mbps",
-                    tglPasang: "2026-05-19",
-                    status: "Nonaktif",
-                    redaman: -27.2,
-                    modem: "ZTE",
-                    jalur: "EPON",
-                    jarakKabel: 275,
-                    koordinat: "-6.5710, 107.4602",
-                    catatan: "ODP-BGS01 / Port 7 / Tarikan tiang jauh",
-                    feeSales: "",
-                    kontribusi: "",
-                    secret: "rina_bgs01"
-                },
-                {
-                    id: "PN-005",
-                    nama: "Ujang Supriatna",
-                    wa: "081355667788",
-                    wilayah: "PPCI",
-                    alamat: "Blok A2 No. 7",
-                    paket: "100 Mbps",
-                    tglPasang: "2026-11-10",
-                    status: "Aktif",
-                    redaman: -19.1,
-                    modem: "Huawei",
-                    jalur: "GPON",
-                    jarakKabel: 95,
-                    koordinat: "-6.5403, 107.4488",
-                    catatan: "ODP-PPCI04 / Port 3 / HG8245H5",
-                    feeSales: "100000",
-                    kontribusi: "Direct Sales",
-                    secret: "ujang_ppci07"
-                }
-            ];
 
             // State Aplikasi
             let users = [];
@@ -1083,106 +976,51 @@
             // ==========================================
             // LOAD & SAVE STORAGE
             // ==========================================
-            function loadUsers() {
+            async function api(action, payload) {
+                const cover = document.createElement("div");
+                cover.className = "fixed inset-0 z-[200] bg-slate-900/40 flex items-center justify-center text-white font-semibold text-sm";
+                cover.textContent = "Menghubungkan ke Spreadsheet...";
+                document.body.appendChild(cover);
                 try {
-                    const saved = localStorage.getItem(STORAGE_USERS_KEY);
-                    if (saved) {
-                        const parsed = JSON.parse(saved);
-                        users = Array.isArray(parsed) && parsed.length > 0 ? parsed : JSON.parse(JSON.stringify(DEFAULT_USERS));
+                    // text/plain agar tidak diblokir CORS oleh Apps Script
+                    const res = await fetch(API_URL, {
+                        method: "POST",
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
+                        body: JSON.stringify({ action, token: currentSession && currentSession.token, ...payload })
+                    });
+                    const out = await res.json();
+                    if (!out.ok) throw new Error(out.error);
+                    if (out.customers) {
+                        customers = out.customers;
+                        masters = out.masters;
+                        users = out.users;
+                        currentSession = { ...out.user, token: currentSession.token };
+                    }
+                    return out;
+                } catch (err) {
+                    if (err.message === "SESI_HABIS") {
+                        handleLogout();
+                        showToast("Sesi habis, silakan login lagi.", "error");
                     } else {
-                        users = JSON.parse(JSON.stringify(DEFAULT_USERS));
-                        saveUsers();
+                        showToast(err.message === "Failed to fetch" ? "Gagal terhubung ke Spreadsheet." : err.message, "error");
                     }
-                } catch (e) {
-                    users = JSON.parse(JSON.stringify(DEFAULT_USERS));
+                    return null;
+                } finally {
+                    cover.remove();
                 }
             }
 
-            function saveUsers() {
+            async function checkSession() {
                 try {
-                    localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+                    currentSession = JSON.parse(sessionStorage.getItem(STORAGE_SESSION_KEY));
                 } catch (e) {
-                    showToast("Gagal menyimpan data user", "error");
+                    currentSession = null;
                 }
+                if (currentSession && await api("data")) showMainApp();
+                else showLoginScreen();
             }
 
-            function loadMasters() {
-                try {
-                    const saved = localStorage.getItem(STORAGE_MASTERS_KEY);
-                    if (saved) {
-                        const parsed = JSON.parse(saved);
-                        masters = {
-                            wilayah: Array.isArray(parsed.wilayah) ? parsed.wilayah : [...DEFAULT_MASTERS.wilayah],
-                            paket: Array.isArray(parsed.paket) ? parsed.paket : [...DEFAULT_MASTERS.paket],
-                            modem: Array.isArray(parsed.modem) ? parsed.modem : [...DEFAULT_MASTERS.modem],
-                            jalur: Array.isArray(parsed.jalur) ? parsed.jalur : [...DEFAULT_MASTERS.jalur]
-                        };
-                    } else {
-                        masters = JSON.parse(JSON.stringify(DEFAULT_MASTERS));
-                        saveMasters();
-                    }
-                } catch (e) {
-                    masters = JSON.parse(JSON.stringify(DEFAULT_MASTERS));
-                }
-            }
-
-            function saveMasters() {
-                try {
-                    localStorage.setItem(STORAGE_MASTERS_KEY, JSON.stringify(masters));
-                } catch (e) {
-                    showToast("Gagal menyimpan daftar pilihan", "error");
-                }
-            }
-
-            function loadCustomers() {
-                try {
-                    const saved = localStorage.getItem(STORAGE_CUSTOMERS_KEY);
-                    if (saved) {
-                        const parsed = JSON.parse(saved);
-                        customers = Array.isArray(parsed) ? parsed : [...DEFAULT_CUSTOMERS];
-                    } else {
-                        customers = [...DEFAULT_CUSTOMERS];
-                        saveCustomers();
-                    }
-                } catch (e) {
-                    customers = [...DEFAULT_CUSTOMERS];
-                }
-            }
-
-            function saveCustomers() {
-                try {
-                    localStorage.setItem(STORAGE_CUSTOMERS_KEY, JSON.stringify(customers));
-                } catch (e) {
-                    showToast("Gagal menyimpan data pelanggan", "error");
-                }
-            }
-
-            // ==========================================
-            // AUTENTIKASI & SESSION
-            // ==========================================
-            function checkSession() {
-                try {
-                    const saved = localStorage.getItem(STORAGE_SESSION_KEY);
-                    if (saved) {
-                        const parsed = JSON.parse(saved);
-                        const found = users.find(u => u.username.toLowerCase() === String(parsed.username || "").toLowerCase());
-                        if (found) {
-                            currentSession = {
-                                username: found.username,
-                                nama: found.nama,
-                                role: found.role
-                            };
-                            showMainApp();
-                            return;
-                        }
-                    }
-                } catch (e) {
-                    // lanjut ke login
-                }
-                showLoginScreen();
-            }
-
-            function showLoginScreen() {
+function showLoginScreen() {
                 document.getElementById("loginScreen").classList.remove("hidden");
                 document.getElementById("mainApp").classList.add("hidden");
                 document.getElementById("loginError").classList.add("hidden");
@@ -1225,34 +1063,24 @@
                 refreshIcons();
             }
 
-            function handleLogin(e) {
+            async function handleLogin(e) {
                 e.preventDefault();
-                const uname = document.getElementById("loginUsername").value.trim();
-                const pwd = document.getElementById("loginPassword").value;
-                const errorBox = document.getElementById("loginError");
-                const errorText = document.getElementById("loginErrorText");
-
-                const found = users.find(u => u.username.toLowerCase() === uname.toLowerCase() && u.password === pwd);
-                if (!found) {
-                    errorText.textContent = "Username atau password salah. Silakan coba lagi.";
-                    errorBox.classList.remove("hidden");
-                    return;
-                }
-
-                errorBox.classList.add("hidden");
-                currentSession = {
-                    username: found.username,
-                    nama: found.nama,
-                    role: found.role
-                };
-                localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(currentSession));
+                currentSession = null;
+                const out = await api("login", {
+                    username: document.getElementById("loginUsername").value.trim(),
+                    password: document.getElementById("loginPassword").value
+                });
+                if (!out) return;
+                currentSession = { ...out.user, token: out.token };
+                sessionStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(currentSession));
+                if (!await api("data")) return;
                 showMainApp();
-                showToast(`Selamat datang, ${found.nama}!`, "success");
+                showToast(`Selamat datang, ${currentSession.nama}!`, "success");
             }
 
             function handleLogout() {
                 currentSession = null;
-                localStorage.removeItem(STORAGE_SESSION_KEY);
+                sessionStorage.removeItem(STORAGE_SESSION_KEY);
                 showLoginScreen();
                 showToast("Anda telah keluar dari akun.", "info");
             }
@@ -1540,7 +1368,7 @@
                 showModal("formModal");
             }
 
-            function saveCustomer(e) {
+            async function saveCustomer(e) {
                 e.preventDefault();
                 const originalId = document.getElementById("editModeId").value.trim();
 
@@ -1585,16 +1413,8 @@
                     secret: document.getElementById("inputSecret").value.trim()
                 };
 
-                if (originalId) {
-                    const idx = customers.findIndex(c => String(c.id) === originalId);
-                    if (idx !== -1) customers[idx] = data;
-                    showToast(`Data ${data.nama} berhasil diperbarui!`, "success");
-                } else {
-                    customers.unshift(data);
-                    showToast(`Pelanggan ${data.nama} berhasil ditambahkan!`, "success");
-                }
-
-                saveCustomers();
+                if (!await api("saveCustomer", { data, originalId })) return;
+                showToast(`Data ${data.nama} berhasil disimpan!`, "success");
                 updateKPIs();
                 renderData();
                 hideModal("formModal");
@@ -1612,10 +1432,9 @@
                 showModal("deleteModal");
             }
 
-            function confirmDelete() {
+            async function confirmDelete() {
                 if (!isAdmin() || !deleteTargetId) return;
-                customers = customers.filter(c => String(c.id) !== String(deleteTargetId));
-                saveCustomers();
+                if (!await api("deleteCustomer", { id: deleteTargetId })) return;
                 updateKPIs();
                 renderData();
                 hideModal("deleteModal");
@@ -1672,6 +1491,8 @@
                 document.getElementById("userUsername").disabled = false;
                 document.getElementById("userRole").disabled = false;
                 document.getElementById("userPassword").type = "password";
+                document.getElementById("userPassword").required = true;
+                document.getElementById("userPassword").placeholder = "Masukkan password";
                 document.getElementById("userFormTitle").textContent = "Tambah User Baru";
                 document.getElementById("btnCancelEditUser").classList.add("hidden");
                 document.getElementById("btnSaveUser").innerHTML = `<i data-lucide="user-plus" class="w-4 h-4"></i><span>Simpan User</span>`;
@@ -1713,7 +1534,7 @@
                 refreshIcons();
             }
 
-            function saveUser(e) {
+            async function saveUser(e) {
                 e.preventDefault();
                 if (!isAdmin()) return;
 
@@ -1723,50 +1544,15 @@
                 const pwd = document.getElementById("userPassword").value;
                 const role = document.getElementById("userRole").value;
 
-                if (!fullName || !uname || !pwd) {
+                if (!fullName || !uname || (!originalUname && !pwd)) {
                     showToast("Semua kolom user wajib diisi.", "error");
                     return;
                 }
 
-                if (originalUname) {
-                    const idx = users.findIndex(u => u.username === originalUname);
-                    if (idx === -1) return;
-                    const duplicate = users.some((u, i) => i !== idx && u.username.toLowerCase() === uname.toLowerCase());
-                    if (duplicate) {
-                        showToast(`Username "${uname}" sudah digunakan.`, "error");
-                        return;
-                    }
-                    const isPrimary = users[idx].username.toLowerCase() === "anwar" || users[idx].isPrimary;
-                    users[idx] = {
-                        ...users[idx],
-                        nama: fullName,
-                        username: isPrimary ? users[idx].username : uname,
-                        password: pwd,
-                        role: isPrimary ? "admin" : role
-                    };
-                    if (currentSession.username.toLowerCase() === originalUname.toLowerCase()) {
-                        currentSession.nama = fullName;
-                        localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(currentSession));
-                        document.getElementById("headerUserName").textContent = fullName;
-                    }
-                    showToast(`User "${uname}" berhasil diperbarui.`, "success");
-                } else {
-                    const exists = users.some(u => u.username.toLowerCase() === uname.toLowerCase());
-                    if (exists) {
-                        showToast(`Username "${uname}" sudah terdaftar.`, "error");
-                        return;
-                    }
-                    users.push({
-                        username: uname,
-                        password: pwd,
-                        nama: fullName,
-                        role: role,
-                        isPrimary: false
-                    });
-                    showToast(`User baru "${uname}" berhasil ditambahkan.`, "success");
-                }
+                if (!await api("saveUser", { originalUsername: originalUname, nama: fullName, username: uname, password: pwd, role })) return;
+                document.getElementById("headerUserName").textContent = currentSession.nama;
+                showToast(`User "${uname}" berhasil disimpan.`, "success");
 
-                saveUsers();
                 resetUserForm();
                 renderUsersList();
             }
@@ -2296,7 +2082,7 @@
                 // Users Modal
                 document.getElementById("userForm").addEventListener("submit", saveUser);
                 document.getElementById("btnCancelEditUser").addEventListener("click", resetUserForm);
-                document.getElementById("usersListContainer").addEventListener("click", (e) => {
+                document.getElementById("usersListContainer").addEventListener("click", async (e) => {
                     const btn = e.target.closest("[data-user-action]");
                     if (!btn) return;
                     const act = btn.dataset.userAction;
@@ -2307,7 +2093,9 @@
                         document.getElementById("editUserOriginalUsername").value = u.username;
                         document.getElementById("userFullName").value = u.nama;
                         document.getElementById("userUsername").value = u.username;
-                        document.getElementById("userPassword").value = u.password;
+                        document.getElementById("userPassword").value = "";
+                        document.getElementById("userPassword").required = false;
+                        document.getElementById("userPassword").placeholder = "Kosongkan jika tidak diganti";
                         document.getElementById("userRole").value = u.role;
                         const isPrimary = u.username.toLowerCase() === "anwar" || u.isPrimary;
                         document.getElementById("userUsername").disabled = isPrimary;
@@ -2321,8 +2109,7 @@
                             showToast("Akun utama tidak dapat dihapus.", "error");
                             return;
                         }
-                        users = users.filter(u => u.username !== uname);
-                        saveUsers();
+                        if (!await api("deleteUser", { username: uname })) return;
                         renderUsersList();
                         showToast(`User "${uname}" dihapus.`, "info");
                     }
@@ -2334,7 +2121,7 @@
                     if (tabBtn) switchMasterTab(tabBtn.dataset.masterTab);
                 });
 
-                document.getElementById("masterAddForm").addEventListener("submit", (e) => {
+                document.getElementById("masterAddForm").addEventListener("submit", async (e) => {
                     e.preventDefault();
                     if (!isAdmin()) return;
                     const inp = document.getElementById("newMasterItemInput");
@@ -2344,15 +2131,14 @@
                         showToast(`"${val}" sudah ada.`, "error");
                         return;
                     }
-                    masters[currentMasterTab].push(val);
-                    saveMasters();
+                    if (!await api("saveMasters", { masters: { ...masters, [currentMasterTab]: [...masters[currentMasterTab], val] } })) return;
                     syncAllDropdowns();
                     inp.value = "";
                     renderMasterList();
                     showToast(`"${val}" ditambahkan.`, "success");
                 });
 
-                document.getElementById("masterListContainer").addEventListener("click", (e) => {
+                document.getElementById("masterListContainer").addEventListener("click", async (e) => {
                     const btn = e.target.closest("[data-master-action]");
                     if (!btn) return;
                     const act = btn.dataset.masterAction;
@@ -2372,12 +2158,8 @@
                             return;
                         }
                         const oldVal = masters[currentMasterTab][idx];
-                        masters[currentMasterTab][idx] = newVal;
-                        customers.forEach(c => {
-                            if (c[currentMasterTab] === oldVal) c[currentMasterTab] = newVal;
-                        });
-                        saveMasters();
-                        saveCustomers();
+                        const next = { ...masters, [currentMasterTab]: masters[currentMasterTab].map((v, n) => n === idx ? newVal : v) };
+                        if (!await api("saveMasters", { masters: next, rename: { field: currentMasterTab, from: oldVal, to: newVal } })) return;
                         syncAllDropdowns();
                         editingMasterIndex = null;
                         renderMasterList();
@@ -2389,8 +2171,7 @@
                             return;
                         }
                         const removed = masters[currentMasterTab][idx];
-                        masters[currentMasterTab].splice(idx, 1);
-                        saveMasters();
+                        if (!await api("saveMasters", { masters: { ...masters, [currentMasterTab]: masters[currentMasterTab].filter((v, n) => n !== idx) } })) return;
                         syncAllDropdowns();
                         renderMasterList();
                         showToast(`"${removed}" dihapus.`, "info");
@@ -2400,9 +2181,7 @@
 
             // Inisialisasi Aplikasi
             document.addEventListener("DOMContentLoaded", () => {
-                loadUsers();
-                loadMasters();
-                loadCustomers();
+                masters = JSON.parse(JSON.stringify(DEFAULT_MASTERS));
                 bindEvents();
                 checkSession();
                 refreshIcons();
