@@ -1138,6 +1138,12 @@ function showLoginScreen() {
                 fill("inputPaket", masters.paket, null);
                 fill("inputModem", masters.modem, null);
                 fill("inputJalur", masters.jalur, null);
+
+                if (isAdmin()) {
+                    ["inputArea", "inputPaket", "inputModem", "inputJalur"].forEach(id => {
+                        document.getElementById(id).add(new Option("➕ Tambah baru...", "__baru__"));
+                    });
+                }
             }
 
             function generateNextId() {
@@ -2122,7 +2128,25 @@ function showLoginScreen() {
                 document.getElementById("lapPdf").addEventListener("click", () => cetakLaporan("pdf"));
                 document.getElementById("lapExcel").addEventListener("click", () => cetakLaporan("excel"));
 
-                // Search & Filters
+                // Tambah pilihan baru langsung dari form pelanggan
+                Object.entries({ inputArea: "wilayah", inputPaket: "paket", inputModem: "modem", inputJalur: "jalur" }).forEach(([id, key]) => {
+                    const el = document.getElementById(id);
+                    let sebelum = "";
+                    el.addEventListener("focus", () => { sebelum = el.value; });
+                    el.addEventListener("change", async () => {
+                        if (el.value !== "__baru__") { sebelum = el.value; return; }
+                        el.value = sebelum || masters[key][0];
+                        const val = (prompt(`Nama ${key} baru:`) || "").trim();
+                        if (!val || val === "__baru__") return;
+                        const ada = masters[key].find(v => v.toLowerCase() === val.toLowerCase());
+                        if (!ada && !await api("saveMasters", { masters: { ...masters, [key]: [...masters[key], val] } })) return;
+                        syncAllDropdowns();
+                        el.value = sebelum = ada || val;
+                        showToast(`"${el.value}" dipilih.`, "success");
+                    });
+                });
+
+                
                 document.getElementById("searchInput").addEventListener("input", renderData);
                 ["filterArea", "filterStatus", "filterRedaman", "filterModem", "filterJalur"].forEach(id => {
                     document.getElementById(id).addEventListener("change", renderData);
