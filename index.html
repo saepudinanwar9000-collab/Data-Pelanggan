@@ -55,6 +55,8 @@
         }
     
         input, select, textarea { min-width: 0; max-width: 100%; }
+        /* Kolom tanggal iPhone tidak boleh melebar */
+        input[type="date"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-height: 44px; }
         @media (max-width: 640px) {
             /* 16px mencegah iPhone memperbesar layar otomatis saat mengetik */
             input, select, textarea { font-size: 16px !important; }
@@ -2368,7 +2370,7 @@ function showLoginScreen() {
             function gTabel() {
                 const sto = gTab === "sto";
                 const rows = sto ? barisSto() : barisTrx();
-                if (!sto) document.getElementById("gRekap").innerHTML = tabelRekap("Selisih per Teknisi", "rekap", REKAP, barisRekap()) + tabelRekap("Pemakaian per Pelanggan", "plg", PLG, barisPelanggan()) + `<p class="font-bold">Riwayat Transaksi</p>`;
+                if (!sto) document.getElementById("gRekap").innerHTML = (isAdmin() ? tabelRekap("Stok Akhir Gudang (saat ini)", "stok", STOK, barisStok()) : "") + tabelRekap("Selisih per Teknisi", "rekap", REKAP, barisRekap()) + tabelRekap("Pemakaian per Pelanggan", "plg", PLG, barisPelanggan()) + `<p class="font-bold">Riwayat Transaksi</p>`;
                 const ids = sto || !isAdmin() ? [] : trxTersaring().map(r => r.id);
                 document.getElementById("gBody").innerHTML = rows.map((r, i) => `<tr class="border-t border-slate-100">${r.map(v => `<td class="px-2 py-2">${escapeHtml(String(v))}</td>`).join("")}${ids.length ? `<td class="px-2 py-2"><button type="button" data-g="ubahTrx" data-v="${ids[i]}" class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded">Ubah</button> <button type="button" data-g="hapusTrx" data-v="${ids[i]}" class="px-2 py-1 bg-rose-50 text-rose-700 rounded">Hapus</button></td>` : ""}</tr>`).join("");
             }
@@ -2432,6 +2434,14 @@ function showLoginScreen() {
                 });
                 return Object.values(g).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
             }
+            const STOK = ["Barang", "Satuan", "Stok Awal", "Diambil", "Kembali", "Koreksi STO", "Stok Akhir"];
+            function barisStok() {
+                const total = (id, jenis) => gudang.transaksi.filter(r => r.barangId === id && r.jenis === jenis).reduce((a, r) => a + Number(r.jumlah), 0);
+                return gudang.barang.map(b => {
+                    const ambil = total(b.id, "ambil"), kembali = total(b.id, "kembali");
+                    return [b.nama, b.satuan, Number(b.stokAwal), ambil, kembali, +(b.stok - b.stokAwal + ambil - kembali).toFixed(2), +Number(b.stok).toFixed(2)];
+                });
+            }
             function tabelRekap(judul, kode, head, rows) {
                 return `<p class="font-bold">${judul}</p><div class="overflow-x-auto"><table class="w-full text-xs whitespace-nowrap"><thead class="bg-slate-100 text-left"><tr>${head.map(h => `<th class="px-2 py-2">${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-100">${r.map(v => `<td class="px-2 py-2">${escapeHtml(String(v))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
                     <div class="grid grid-cols-2 gap-2 my-2">${gTombol(kode + "-pdf", "PDF", "bg-rose-600 text-white")}${gTombol(kode + "-excel", "Excel", "bg-emerald-600 text-white")}</div>`;
@@ -2478,7 +2488,8 @@ function showLoginScreen() {
                         gKirim("barangSimpan", { data: { id: gEdit && gEdit.id, nama: gv("gBNama"), satuan: gv("gBSat"), stokAwal: gv("gBStok"), minimum: gv("gBMin"), aktif: document.getElementById("gBAktif").checked } });
                     } else if (act === "sto") {
                         gKirim("barangSto", { barangId: gv("gSBarang"), fisik: gv("gSFisik"), tanggal: gv("gSTgl"), keterangan: gv("gSKet"), sesuaikan: document.getElementById("gSUbah").checked });
-                    } else if (act.startsWith("rekap-")) gCetak("Selisih Barang", REKAP, barisRekap(), act.split("-")[1]);
+                    } else if (act.startsWith("stok-")) gCetak("Stok Akhir", STOK, barisStok(), act.split("-")[1]);
+                    else if (act.startsWith("rekap-")) gCetak("Selisih Barang", REKAP, barisRekap(), act.split("-")[1]);
                     else if (act.startsWith("plg-")) gCetak("Barang per Pelanggan", PLG, barisPelanggan(), act.split("-")[1]);
                     else if (gTab === "sto") gCetak("Hasil STO", LAP_STO, barisSto(), act);
                     else gCetak("Laporan Barang", LAP_TRX, barisTrx(), act);
