@@ -203,8 +203,8 @@
                             <i data-lucide="file-text" class="w-4 h-4"></i><span>Laporan</span>
                         </button>
 
-                        <button type="button" id="btnGudang" class="admin-only inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl">
-                            <i data-lucide="package" class="w-4 h-4"></i><span>Barang &amp; STO</span>
+                        <button type="button" id="btnGudang" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl">
+                            <i data-lucide="package" class="w-4 h-4"></i><span>Barang</span>
                         </button>
 
                         <button type="button" id="btnExportCsv" class="admin-only inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 hover:text-blue-600 transition-colors shadow-sm">
@@ -1761,7 +1761,9 @@ function showLoginScreen() {
                     d.innerHTML = `<p class="text-xs text-slate-500">${escapeHtml(n)}</p><p class="font-semibold text-slate-800 mt-0.5 break-words">${escapeHtml(c[n] || "-")}</p>`;
                     return d;
                 });
-                document.getElementById("detailKategori").replaceChildren(...isiDetail);
+                const oleh = document.createElement("div");
+                oleh.innerHTML = `<p class="text-xs text-slate-500">Diinput oleh</p><p class="font-semibold text-slate-800 mt-0.5">${escapeHtml(c.inputOleh || "-")}</p>`;
+                document.getElementById("detailKategori").replaceChildren(...isiDetail, oleh);
 
                 const editBtn = document.getElementById("detailEditBtn");
                 if (isAdmin()) editBtn.classList.remove("hidden");
@@ -1799,6 +1801,7 @@ function showLoginScreen() {
                     ["Kontribusi", c.kontribusi || "-"],
                     ["Secret (PPPoE)", c.secret || "-"],
                     ["Catatan Teknis", c.catatan || "-"],
+                    ["Diinput Oleh", String(c.inputOleh || "-")],
                     ...kategori.map(k => [k.nama, String(c[k.nama] || "-")])
                 ];
             }
@@ -2056,7 +2059,7 @@ function showLoginScreen() {
                     "ID Pelanggan", "Nama Lengkap", "No. WhatsApp", "Wilayah",
                     "Alamat / Patokan", "Paket", "Tanggal Pasang", "Status",
                     "Redaman (dBm)", "Modem", "Jalur", "Jarak Kabel (m)",
-                    "Titik Koordinat", "Fee Sales", "Kontribusi", "Secret (PPPoE)", "Catatan Teknis",
+                    "Titik Koordinat", "Fee Sales", "Kontribusi", "Secret (PPPoE)", "Catatan Teknis", "Diinput Oleh",
                     ...kategori.map(k => k.nama)
                 ];
 
@@ -2078,6 +2081,7 @@ function showLoginScreen() {
                     `"${String(c.kontribusi || "").replace(/"/g, '""')}"`,
                     `"${String(c.secret || "").replace(/"/g, '""')}"`,
                     `"${String(c.catatan || "").replace(/"/g, '""')}"`,
+                    `"${String(c.inputOleh || "").replace(/"/g, '""')}"`,
                     ...kategori.map(k => `"${String(c[k.nama] || "").replace(/"/g, '""')}"`)
                 ]);
 
@@ -2101,7 +2105,7 @@ function showLoginScreen() {
             // LAPORAN (KHUSUS ADMIN)
             // ==========================================
             const LAP_KATEGORI = ["wilayah", "paket", "status", "modem", "jalur"];
-            const LAP_KOLOM = [["id", "ID"], ["nama", "Nama"], ["wa", "No. WA"], ["wilayah", "Wilayah"], ["alamat", "Alamat"], ["paket", "Paket"], ["tglPasang", "Tgl Pasang"], ["status", "Status"], ["modem", "Modem"], ["jalur", "Jalur"]];
+            const LAP_KOLOM = [["id", "ID"], ["nama", "Nama"], ["wa", "No. WA"], ["wilayah", "Wilayah"], ["alamat", "Alamat"], ["paket", "Paket"], ["tglPasang", "Tgl Pasang"], ["status", "Status"], ["modem", "Modem"], ["jalur", "Jalur"], ["inputOleh", "Diinput Oleh"]];
             const LAP_EXTRA = [["redaman", "Redaman (dBm)"], ["jarakKabel", "Jarak Kabel (m)"], ["koordinat", "Koordinat"], ["catatan", "Catatan"], ["feeSales", "Fee Sales"], ["kontribusi", "Kontribusi"], ["secret", "Secret"]];
             const lapKategori = () => [...LAP_KATEGORI, ...kategori.map(k => k.nama)];
             const lapKolom = () => [...LAP_KOLOM.filter(k => !BAWAAN[k[0]]), ...urutanSemua().map(n => [n, BAWAAN[n] || n])];
@@ -2283,14 +2287,14 @@ function showLoginScreen() {
             const gTombol = (act, teks, warna = "bg-blue-600 text-white") => `<button type="button" data-g="${act}" class="w-full py-3 rounded-xl font-semibold ${warna}">${teks}</button>`;
             const gBarisAmbil = () => `<div class="g-item grid grid-cols-3 gap-2"><div class="col-span-2">${gPilih("")}</div><input type="number" min="0" step="any" inputmode="decimal" placeholder="Jumlah" class="${KELAS_INPUT}"></div>`;
 
-            const LAP_TRX = ["Tanggal", "Jenis", "Teknisi", "Barang", "Jumlah", "Satuan", "Pelanggan", "Admin"];
-            const LAP_STO = ["Tanggal", "Barang", "Catatan", "Fisik", "Selisih", "Disesuaikan", "Keterangan", "Admin"];
+            const LAP_TRX = ["Tanggal", "Jenis", "Teknisi", "Barang", "Jumlah", "Satuan", "Pelanggan", "Diinput oleh"];
+            const LAP_STO = ["Tanggal", "Barang", "Catatan", "Fisik", "Selisih", "Disesuaikan", "Keterangan", "Diinput oleh"];
             const barisSto = () => gudang.sto.map(r => [r.tanggal, gBarang(r.barangId).nama, r.catatan, r.fisik, r.selisih, r.disesuaikan === true ? "Ya" : "Tidak", r.keterangan, r.oleh]).reverse();
-            function barisTrx() {
+            function trxTersaring() {
                 const dari = gv("gDari"), sampai = gv("gSampai"), tek = gv("gTek").toLowerCase();
-                return gudang.transaksi.filter(r => (!dari || r.tanggal >= dari) && (!sampai || r.tanggal <= sampai) && String(r.teknisi).toLowerCase().includes(tek))
-                    .map(r => [r.tanggal, r.jenis, r.teknisi, gBarang(r.barangId).nama, r.jumlah, gBarang(r.barangId).satuan, r.pelanggan, r.oleh]);
+                return gudang.transaksi.filter(r => (!dari || r.tanggal >= dari) && (!sampai || r.tanggal <= sampai) && String(r.teknisi).toLowerCase().includes(tek));
             }
+            const barisTrx = () => trxTersaring().map(r => [r.tanggal, r.jenis, r.teknisi, gBarang(r.barangId).nama, r.jumlah, gBarang(r.barangId).satuan, r.pelanggan, r.oleh]);
 
             function gCetak(judul, head, rows, jenis) {
                 if (!rows.length) return showToast("Tidak ada data.", "error");
@@ -2308,7 +2312,7 @@ function showLoginScreen() {
             }
 
             function renderGudang() {
-                document.getElementById("gTabs").innerHTML = Object.entries(G_TAB).map(([k, v]) => `<button type="button" data-g="tab" data-v="${k}" class="py-3 ${k === gTab ? "text-blue-700 border-b-2 border-blue-600" : "text-slate-500"}">${v}</button>`).join("");
+                document.getElementById("gTabs").innerHTML = Object.entries(G_TAB).filter(([k]) => isAdmin() || k === "ambil" || k === "laporan").map(([k, v]) => `<button type="button" data-g="tab" data-v="${k}" class="py-3 ${k === gTab ? "text-blue-700 border-b-2 border-blue-600" : "text-slate-500"}">${v}</button>`).join("");
                 const kartu = "p-3 border border-slate-200 rounded-xl space-y-2";
                 let html = "";
                 if (gTab === "ambil") {
@@ -2321,14 +2325,14 @@ function showLoginScreen() {
                     const buka = Object.values(grup).filter(r => r.sisa > 0.001);
                     const nama = [...new Set(gudang.transaksi.map(r => String(r.teknisi)))];
                     html = `<div class="${kartu}"><p class="font-bold">Pengambilan Barang</p>
-                        ${gInput("gNama", "Nama teknisi", 'list="gNamaList"')}<datalist id="gNamaList">${nama.map(n => `<option value="${escapeHtml(n)}">`).join("")}</datalist>
+                        ${gInput("gNama", "Nama teknisi", isAdmin() ? 'list="gNamaList"' : `value="${escapeHtml(currentSession.nama)}" readonly`)}<datalist id="gNamaList">${nama.map(n => `<option value="${escapeHtml(n)}">`).join("")}</datalist>
                         ${gInput("gTgl", "Tanggal", `type="date" value="${hariIni()}"`)}
                         <div id="gItems" class="space-y-2">${gBarisAmbil()}</div>
                         ${gTombol("tambahBaris", "+ Barang lain", "bg-slate-100 text-slate-700")}${gTombol("ambil", "Simpan Pengambilan")}</div>
                         <p class="font-bold">Belum selesai (${buka.length})</p>` +
                         buka.map(r => `<div class="${kartu}" data-ref="${r.ref}" data-barang="${r.barangId}">
                             <p class="font-semibold">${escapeHtml(r.teknisi)} · ${escapeHtml(gBarang(r.barangId).nama)}</p>
-                            <p class="text-xs text-slate-500">Diambil ${formatDate(r.tanggal)} · sisa ${+r.sisa.toFixed(2)} ${escapeHtml(gBarang(r.barangId).satuan)}</p>
+                            <p class="text-xs text-slate-500">Diambil ${formatDate(r.tanggal)} · sisa ${+r.sisa.toFixed(2)} ${escapeHtml(gBarang(r.barangId).satuan)} · diinput ${escapeHtml(String(r.oleh))}</p>
                             <div class="grid grid-cols-2 gap-2"><input type="number" min="0" step="any" placeholder="Terpakai" class="g-pakai ${KELAS_INPUT}"><input type="number" min="0" step="any" placeholder="Kembali" class="g-kembali ${KELAS_INPUT}"></div>
                             <input placeholder="Dipasang di pelanggan (opsional)" list="gPlg" class="g-plg ${KELAS_INPUT}">
                             ${gTombol("lapor", "Simpan", "bg-emerald-600 text-white")}</div>`).join("") +
@@ -2357,8 +2361,10 @@ function showLoginScreen() {
             }
 
             function gTabel() {
-                const rows = gTab === "sto" ? barisSto() : barisTrx();
-                document.getElementById("gBody").innerHTML = rows.map(r => `<tr class="border-t border-slate-100">${r.map(v => `<td class="px-2 py-2">${escapeHtml(String(v))}</td>`).join("")}</tr>`).join("");
+                const sto = gTab === "sto";
+                const rows = sto ? barisSto() : barisTrx();
+                const ids = sto || !isAdmin() ? [] : trxTersaring().map(r => r.id);
+                document.getElementById("gBody").innerHTML = rows.map((r, i) => `<tr class="border-t border-slate-100">${r.map(v => `<td class="px-2 py-2">${escapeHtml(String(v))}</td>`).join("")}${ids.length ? `<td class="px-2 py-2"><button type="button" data-g="ubahTrx" data-v="${ids[i]}" class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded">Ubah</button> <button type="button" data-g="hapusTrx" data-v="${ids[i]}" class="px-2 py-1 bg-rose-50 text-rose-700 rounded">Hapus</button></td>` : ""}</tr>`).join("");
             }
 
             async function gKirim(action, payload) {
@@ -2387,10 +2393,24 @@ function showLoginScreen() {
                     else if (act === "tambahBaris") document.getElementById("gItems").insertAdjacentHTML("beforeend", gBarisAmbil());
                     else if (act === "ambil") {
                         const items = [...document.querySelectorAll(".g-item")].map(el => ({ barangId: el.querySelector("select").value, jumlah: el.querySelector("input").value })).filter(i => i.barangId);
+                        if (!isAdmin() && !confirm("Setelah disimpan, data hanya bisa diubah admin. Simpan?")) return;
                         gKirim("barangAmbil", { teknisi: gv("gNama"), tanggal: gv("gTgl"), items });
                     } else if (act === "lapor") {
                         const k = t.parentElement, q = (c) => k.querySelector(c).value;
+                        if (!isAdmin() && !confirm("Setelah disimpan, data hanya bisa diubah admin. Simpan?")) return;
                         gKirim("barangLapor", { ref: k.dataset.ref, barangId: k.dataset.barang, pakai: q(".g-pakai"), kembali: q(".g-kembali"), pelanggan: q(".g-plg"), tanggal: hariIni() });
+                    } else if (act === "hapusTrx") {
+                        if (confirm("Hapus transaksi ini?")) gKirim("barangHapus", { id: t.dataset.v });
+                    } else if (act === "ubahTrx") {
+                        const r = gudang.transaksi.find(x => x.id === t.dataset.v);
+                        const jumlah = prompt("Jumlah:", r.jumlah);
+                        if (jumlah === null) return;
+                        const tanggal = prompt("Tanggal (tahun-bulan-hari):", r.tanggal);
+                        if (tanggal === null) return;
+                        if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return showToast("Format tanggal: 2027-01-31", "error");
+                        const pelanggan = prompt("Pelanggan (boleh kosong):", r.pelanggan);
+                        if (pelanggan === null) return;
+                        gKirim("barangUbah", { id: r.id, jumlah, tanggal, pelanggan });
                     } else if (act === "ubah") {
                         gEdit = gBarang(t.dataset.v);
                         renderGudang();
