@@ -2350,6 +2350,7 @@ function showLoginScreen() {
                         ${gInput("gBNama", "Nama barang", `value="${escapeHtml(e.nama)}"`)}${gInput("gBSat", "Satuan (pcs, meter, roll)", `value="${escapeHtml(e.satuan)}"`)}
                         ${gInput("gBStok", "Stok awal", `type="number" step="any" value="${e.stokAwal}"`)}${gInput("gBMin", "Stok minimum", `type="number" step="any" value="${e.minimum}"`)}
                         <label class="flex items-center gap-2"><input type="checkbox" id="gBAktif" ${e.aktif !== false ? "checked" : ""}> Aktif</label>${gTombol("simpanBarang", "Simpan Barang")}</div>` +
+                        tabelRekap("Rekap Daftar Barang", "daftar", DAFTAR, barisDaftar()) +
                         gudang.barang.map(b => `<div class="${kartu}"><p class="font-semibold">${escapeHtml(b.nama)}${b.aktif === false ? " (nonaktif)" : ""}</p>
                             <p class="text-xs ${b.stok <= b.minimum ? "text-rose-600 font-bold" : "text-slate-500"}">Stok ${b.stok} ${escapeHtml(b.satuan)}${b.stok <= b.minimum ? " · menipis" : ""}</p>
                             <button type="button" data-g="ubah" data-v="${b.id}" class="px-3 py-1.5 text-xs font-semibold bg-indigo-50 text-indigo-700 rounded-lg">Ubah</button></div>`).join("");
@@ -2442,6 +2443,16 @@ function showLoginScreen() {
                     return [b.nama, b.satuan, Number(b.stokAwal), ambil, kembali, +(b.stok - b.stokAwal + ambil - kembali).toFixed(2), +Number(b.stok).toFixed(2)];
                 });
             }
+            const DAFTAR = ["Barang", "Satuan", "Stok Awal", "Pengambilan", "Diambil Oleh", "Pengembalian", "Koreksi STO", "Stok Akhir"];
+            function barisDaftar() {
+                return barisStok().map((r, i) => {
+                    const oleh = {};
+                    gudang.transaksi.filter(t => t.barangId === gudang.barang[i].id && t.jenis === "ambil")
+                        .forEach(t => { oleh[t.teknisi] = (oleh[t.teknisi] || 0) + Number(t.jumlah); });
+                    const nama = Object.entries(oleh).map(([n, j]) => `${n} (${+j.toFixed(2)})`).join(", ") || "-";
+                    return [r[0], r[1], r[2], r[3], nama, r[4], r[5], r[6]];
+                });
+            }
             function tabelRekap(judul, kode, head, rows) {
                 return `<p class="font-bold">${judul}</p><div class="overflow-x-auto"><table class="w-full text-xs whitespace-nowrap"><thead class="bg-slate-100 text-left"><tr>${head.map(h => `<th class="px-2 py-2">${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-100">${r.map(v => `<td class="px-2 py-2">${escapeHtml(String(v))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
                     <div class="grid grid-cols-2 gap-2 my-2">${gTombol(kode + "-pdf", "PDF", "bg-rose-600 text-white")}${gTombol(kode + "-excel", "Excel", "bg-emerald-600 text-white")}</div>`;
@@ -2488,7 +2499,8 @@ function showLoginScreen() {
                         gKirim("barangSimpan", { data: { id: gEdit && gEdit.id, nama: gv("gBNama"), satuan: gv("gBSat"), stokAwal: gv("gBStok"), minimum: gv("gBMin"), aktif: document.getElementById("gBAktif").checked } });
                     } else if (act === "sto") {
                         gKirim("barangSto", { barangId: gv("gSBarang"), fisik: gv("gSFisik"), tanggal: gv("gSTgl"), keterangan: gv("gSKet"), sesuaikan: document.getElementById("gSUbah").checked });
-                    } else if (act.startsWith("stok-")) gCetak("Stok Akhir", STOK, barisStok(), act.split("-")[1]);
+                    } else if (act.startsWith("daftar-")) gCetak("Daftar Barang", DAFTAR, barisDaftar(), act.split("-")[1]);
+                    else if (act.startsWith("stok-")) gCetak("Stok Akhir", STOK, barisStok(), act.split("-")[1]);
                     else if (act.startsWith("rekap-")) gCetak("Selisih Barang", REKAP, barisRekap(), act.split("-")[1]);
                     else if (act.startsWith("plg-")) gCetak("Barang per Pelanggan", PLG, barisPelanggan(), act.split("-")[1]);
                     else if (gTab === "sto") gCetak("Hasil STO", LAP_STO, barisSto(), act);
