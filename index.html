@@ -529,6 +529,7 @@
                     </div>
 
                     <div id="formKategori" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                    <div id="formBarang" class="space-y-2"></div>
 
                     <div class="pt-3 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
@@ -1421,6 +1422,7 @@ function showLoginScreen() {
                 const form = document.getElementById("customerForm");
                 form.reset();
 
+                isiBarangForm(mode);
                 isiFormKategori(mode === "edit" ? customers.find(item => String(item.id) === String(id)) : null);
 
                 const titleEl = document.getElementById("formModalTitle");
@@ -1507,7 +1509,10 @@ function showLoginScreen() {
                 };
 
                 kategori.forEach((k, i) => { data[k.nama] = document.getElementById("kat_" + i).value.trim(); });
-                if (!await api("saveCustomer", { data, originalId })) return;
+                const pakai = [...document.querySelectorAll("#formBarang .f-pakai")].filter(i => Number(i.value) > 0)
+                    .map(i => ({ barangId: i.dataset.barang, teknisi: i.dataset.tek, jumlah: Number(i.value) }));
+                if (!isAdmin() && !confirm("Setelah disimpan, data hanya bisa diubah admin. Simpan?")) return;
+                if (!await api("saveCustomer", { data, originalId, pakai })) return;
                 showToast(`Data ${data.nama} berhasil disimpan!`, "success");
                 updateKPIs();
                 renderData();
@@ -2278,7 +2283,7 @@ function showLoginScreen() {
             // BARANG TEKNISI & STO (KHUSUS ADMIN)
             // ==========================================
             let gudang = { barang: [], transaksi: [], sto: [] }, gTab = "ambil", gEdit = null;
-            const G_TAB = { ambil: "Teknisi", barang: "Daftar Barang", sto: "STO", laporan: "Laporan" };
+            const G_TAB = { ambil: "Ambil & Pakai", barang: "Daftar Barang", sto: "STO", laporan: "Laporan" };
             const gv = (id) => document.getElementById(id).value.trim();
             const hariIni = () => new Date().toLocaleDateString("sv-SE");
             const gBarang = (id) => gudang.barang.find(b => b.id === id) || { nama: "?", satuan: "" };
@@ -2325,16 +2330,16 @@ function showLoginScreen() {
                     const buka = Object.values(grup).filter(r => r.sisa > 0.001);
                     const nama = [...new Set(gudang.transaksi.map(r => String(r.teknisi)))];
                     html = `<div class="${kartu}"><p class="font-bold">Pengambilan Barang</p>
-                        ${gInput("gNama", "Nama teknisi", isAdmin() ? 'list="gNamaList"' : `value="${escapeHtml(currentSession.nama)}" readonly`)}<datalist id="gNamaList">${nama.map(n => `<option value="${escapeHtml(n)}">`).join("")}</datalist>
+                        ${isAdmin() ? gInput("gNama", "Nama teknisi", 'list="gNamaList"') : `<p>Teknisi: <b>${escapeHtml(currentSession.nama)}</b></p><input type="hidden" id="gNama" value="${escapeHtml(currentSession.nama)}">`}<datalist id="gNamaList">${nama.map(n => `<option value="${escapeHtml(n)}">`).join("")}</datalist>
                         ${gInput("gTgl", "Tanggal", `type="date" value="${hariIni()}"`)}
                         <div id="gItems" class="space-y-2">${gBarisAmbil()}</div>
-                        ${gTombol("tambahBaris", "+ Barang lain", "bg-slate-100 text-slate-700")}${gTombol("ambil", "Simpan Pengambilan")}</div>
+                        ${gTombol("tambahBaris", "+ Pilih barang lagi", "bg-slate-100 text-slate-700")}${gTombol("ambil", "Simpan Pengambilan")}</div>
                         <p class="font-bold">Belum selesai (${buka.length})</p>` +
                         buka.map(r => `<div class="${kartu}" data-ref="${r.ref}" data-barang="${r.barangId}">
                             <p class="font-semibold">${escapeHtml(r.teknisi)} · ${escapeHtml(gBarang(r.barangId).nama)}</p>
                             <p class="text-xs text-slate-500">Diambil ${formatDate(r.tanggal)} · sisa ${+r.sisa.toFixed(2)} ${escapeHtml(gBarang(r.barangId).satuan)} · diinput ${escapeHtml(String(r.oleh))}</p>
-                            <div class="grid grid-cols-2 gap-2"><input type="number" min="0" step="any" placeholder="Terpakai" class="g-pakai ${KELAS_INPUT}"><input type="number" min="0" step="any" placeholder="Kembali" class="g-kembali ${KELAS_INPUT}"></div>
-                            <input placeholder="Dipasang di pelanggan (opsional)" list="gPlg" class="g-plg ${KELAS_INPUT}">
+                            <div class="grid grid-cols-2 gap-2"><input type="number" min="0" step="any" placeholder="Terpakai (perbaikan)" class="g-pakai ${KELAS_INPUT}"><input type="number" min="0" step="any" placeholder="Kembali" class="g-kembali ${KELAS_INPUT}"></div>
+                            <select class="g-plg ${KELAS_INPUT}"><option value="">Pelanggan perbaikan / ganti</option>${customers.map(c => `<option value="${escapeHtml(c.id + " " + c.nama)}">${escapeHtml(c.id + " " + c.nama)}</option>`).join("")}</select>
                             ${gTombol("lapor", "Simpan", "bg-emerald-600 text-white")}</div>`).join("") +
                         `<datalist id="gPlg">${customers.map(c => `<option value="${escapeHtml(c.id + " " + c.nama)}">`).join("")}</datalist>`;
                 } else if (gTab === "barang") {
@@ -2352,7 +2357,7 @@ function showLoginScreen() {
                     html = sto ? `<div class="${kartu}"><p class="font-bold">Stok Opname</p>${gPilih("gSBarang")}
                             ${gInput("gSFisik", "Stok fisik di gudang", 'type="number" min="0" step="any"')}${gInput("gSTgl", "Tanggal", `type="date" value="${hariIni()}"`)}${gInput("gSKet", "Keterangan")}
                             <label class="flex items-center gap-2"><input type="checkbox" id="gSUbah" checked> Sesuaikan stok dengan hasil fisik</label>${gTombol("sto", "Simpan STO")}</div>`
-                        : `<div class="grid grid-cols-2 gap-2">${gInput("gDari", "Dari", 'type="date"')}${gInput("gSampai", "Sampai", 'type="date"')}</div>${gInput("gTek", "Nama teknisi (kosong = semua)")}`;
+                        : `<div class="grid grid-cols-2 gap-2">${gInput("gDari", "Dari", 'type="date"')}${gInput("gSampai", "Sampai", 'type="date"')}</div>${isAdmin() ? gInput("gTek", "Nama teknisi (kosong = semua)") : `<input type="hidden" id="gTek" value="">`}<div id="gRekap"></div>`;
                     html += `<div class="grid grid-cols-2 gap-2">${gTombol("pdf", "Cetak PDF", "bg-rose-600 text-white")}${gTombol("excel", "Cetak Excel", "bg-emerald-600 text-white")}</div>
                         <div class="overflow-x-auto"><table class="w-full text-xs whitespace-nowrap"><thead class="bg-slate-100 text-left"><tr>${head.map(h => `<th class="px-2 py-2">${h}</th>`).join("")}</tr></thead><tbody id="gBody"></tbody></table></div>`;
                 }
@@ -2363,6 +2368,7 @@ function showLoginScreen() {
             function gTabel() {
                 const sto = gTab === "sto";
                 const rows = sto ? barisSto() : barisTrx();
+                if (!sto) document.getElementById("gRekap").innerHTML = tabelRekap("Selisih per Teknisi", "rekap", REKAP, barisRekap()) + tabelRekap("Pemakaian per Pelanggan", "plg", PLG, barisPelanggan()) + `<p class="font-bold">Riwayat Transaksi</p>`;
                 const ids = sto || !isAdmin() ? [] : trxTersaring().map(r => r.id);
                 document.getElementById("gBody").innerHTML = rows.map((r, i) => `<tr class="border-t border-slate-100">${r.map(v => `<td class="px-2 py-2">${escapeHtml(String(v))}</td>`).join("")}${ids.length ? `<td class="px-2 py-2"><button type="button" data-g="ubahTrx" data-v="${ids[i]}" class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded">Ubah</button> <button type="button" data-g="hapusTrx" data-v="${ids[i]}" class="px-2 py-1 bg-rose-50 text-rose-700 rounded">Hapus</button></td>` : ""}</tr>`).join("");
             }
@@ -2376,6 +2382,59 @@ function showLoginScreen() {
                 renderGudang();
                 if (action !== "barangData") showToast("Tersimpan.", "success");
                 return true;
+            }
+
+            function grupBarang() {
+                const g = {};
+                gudang.transaksi.forEach(r => {
+                    const k = r.teknisi + "|" + r.barangId;
+                    g[k] = g[k] || { teknisi: String(r.teknisi), barangId: r.barangId, ambil: 0, pakai: 0, kembali: 0 };
+                    g[k][r.jenis] += Number(r.jumlah);
+                });
+                return Object.values(g).map(x => ({ ...x, sisa: +(x.ambil - x.pakai - x.kembali).toFixed(2) }));
+            }
+
+            async function isiBarangForm(mode) {
+                const el = document.getElementById("formBarang");
+                el.innerHTML = "";
+                if (mode === "edit") return;
+                const out = await api("barangData");
+                if (!out || !out.gudang) return;
+                gudang = out.gudang;
+                const bawa = grupBarang().filter(x => x.sisa > 0 && (isAdmin() || x.teknisi === String(currentSession.nama)));
+                el.innerHTML = `<p class="text-xs font-semibold text-slate-700 uppercase">Barang Digunakan</p>` + (bawa.map(x => `<label class="flex items-center gap-2 text-sm">
+                    <span class="flex-1 min-w-0">${escapeHtml(gBarang(x.barangId).nama)}<span class="block text-xs text-slate-500">${isAdmin() ? escapeHtml(x.teknisi) + " · " : ""}dibawa ${x.sisa} ${escapeHtml(gBarang(x.barangId).satuan)}</span></span>
+                    <input type="number" min="0" max="${x.sisa}" step="any" inputmode="decimal" placeholder="0" data-barang="${x.barangId}" data-tek="${escapeHtml(x.teknisi)}" class="f-pakai w-24 px-3 py-2 border border-slate-300 rounded-xl"></label>`).join("")
+                    || `<p class="text-sm text-slate-500">Belum ada barang yang dibawa. Catat pengambilan di menu Barang.</p>`);
+            }
+
+            // Rekap selisih per teknisi dan pemakaian per pelanggan
+            const REKAP = ["Teknisi", "Barang", "Diambil", "Dipakai", "Kembali", "Selisih", "Status"];
+            const PLG = ["Pelanggan", "Barang", "Jumlah", "Satuan", "Teknisi"];
+            function barisRekap() {
+                const g = {};
+                trxTersaring().forEach(r => {
+                    const k = r.teknisi + "|" + r.barangId;
+                    g[k] = g[k] || { t: r.teknisi, b: r.barangId, ambil: 0, pakai: 0, kembali: 0 };
+                    g[k][r.jenis] += Number(r.jumlah);
+                });
+                return Object.values(g).map(x => {
+                    const s = +(x.ambil - x.pakai - x.kembali).toFixed(2);
+                    return [x.t, gBarang(x.b).nama, x.ambil, x.pakai, x.kembali, s, s === 0 ? "Sesuai" : "Belum jelas"];
+                });
+            }
+            function barisPelanggan() {
+                const g = {};
+                trxTersaring().filter(r => r.jenis === "pakai").forEach(r => {
+                    const k = r.pelanggan + "|" + r.barangId + "|" + r.teknisi;
+                    g[k] = g[k] || [r.pelanggan || "-", gBarang(r.barangId).nama, 0, gBarang(r.barangId).satuan, r.teknisi];
+                    g[k][2] += Number(r.jumlah);
+                });
+                return Object.values(g).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+            }
+            function tabelRekap(judul, kode, head, rows) {
+                return `<p class="font-bold">${judul}</p><div class="overflow-x-auto"><table class="w-full text-xs whitespace-nowrap"><thead class="bg-slate-100 text-left"><tr>${head.map(h => `<th class="px-2 py-2">${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-100">${r.map(v => `<td class="px-2 py-2">${escapeHtml(String(v))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+                    <div class="grid grid-cols-2 gap-2 my-2">${gTombol(kode + "-pdf", "PDF", "bg-rose-600 text-white")}${gTombol(kode + "-excel", "Excel", "bg-emerald-600 text-white")}</div>`;
             }
 
             function bindGudang() {
@@ -2419,7 +2478,9 @@ function showLoginScreen() {
                         gKirim("barangSimpan", { data: { id: gEdit && gEdit.id, nama: gv("gBNama"), satuan: gv("gBSat"), stokAwal: gv("gBStok"), minimum: gv("gBMin"), aktif: document.getElementById("gBAktif").checked } });
                     } else if (act === "sto") {
                         gKirim("barangSto", { barangId: gv("gSBarang"), fisik: gv("gSFisik"), tanggal: gv("gSTgl"), keterangan: gv("gSKet"), sesuaikan: document.getElementById("gSUbah").checked });
-                    } else if (gTab === "sto") gCetak("Hasil STO", LAP_STO, barisSto(), act);
+                    } else if (act.startsWith("rekap-")) gCetak("Selisih Barang", REKAP, barisRekap(), act.split("-")[1]);
+                    else if (act.startsWith("plg-")) gCetak("Barang per Pelanggan", PLG, barisPelanggan(), act.split("-")[1]);
+                    else if (gTab === "sto") gCetak("Hasil STO", LAP_STO, barisSto(), act);
                     else gCetak("Laporan Barang", LAP_TRX, barisTrx(), act);
                 });
             }
